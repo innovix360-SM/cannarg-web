@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -10,17 +11,16 @@ import DispensaryCard from "../components/dispensary/DispensaryCard";
 
 export default function Home() {
   const [patient, setPatient] = useState(null);
-  const [user, setUser] = useState(null);
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
-      setUser(u);
-      const [patients, dispensaries, doctors] = await Promise.all([
-        base44.entities.Patient.filter({ email: u.email }),
-        base44.entities.Dispensary.filter({ email: u.email }),
-        base44.entities.Doctor.filter({ user_email: u.email }),
-      ]);
+    if (!user?.email) return;
+    Promise.all([
+      entities.Patient.filter({ email: user.email }),
+      entities.Dispensary.filter({ email: user.email }),
+      entities.Doctor.filter({ user_email: user.email }),
+    ]).then(([patients, dispensaries, doctors]) => {
       if (patients.length === 0 && dispensaries.length === 0 && doctors.length === 0) {
         navigate(createPageUrl("Onboarding"));
         return;
@@ -31,16 +31,16 @@ export default function Home() {
       }
       if (patients.length > 0) setPatient(patients[0]);
     }).catch(() => {});
-  }, []);
+  }, [user?.email]);
 
   const { data: dispensaries = [] } = useQuery({
     queryKey: ["dispensaries-top"],
-    queryFn: () => base44.entities.Dispensary.filter({ is_enabled: true }, "-created_date", 4),
+    queryFn: () => entities.Dispensary.filter({ is_enabled: true }, "-created_date", 4),
   });
 
   const { data: transactions = [] } = useQuery({
     queryKey: ["my-transactions", patient?.id],
-    queryFn: () => patient ? base44.entities.Transaction.filter({ patient_id: patient.id }) : [],
+    queryFn: () => patient ? entities.Transaction.filter({ patient_id: patient.id }) : [],
     enabled: !!patient,
   });
 

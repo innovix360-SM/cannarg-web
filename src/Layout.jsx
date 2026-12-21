@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import {
   Home,
   Store,
@@ -64,24 +65,23 @@ const NAV_ITEMS = [
 
 export default function Layout({ children, currentPageName }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const [isDoctor, setIsDoctor] = useState(false);
+  const { user, logout: authLogout } = useAuth();
   const navigate = useNavigate();
 
   const isSubPage = !ROOT_PAGES.includes(currentPageName);
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
-      setUser(u);
-      const docs = await base44.entities.Doctor.filter({ user_email: u.email });
-      setIsDoctor(docs.length > 0);
-    }).catch(() => {});
-  }, []);
+    if (!user?.email) return;
+    entities.Doctor.filter({ user_email: user.email })
+      .then(docs => setIsDoctor(docs.length > 0))
+      .catch(() => {});
+  }, [user?.email]);
 
   const navItems = isDoctor ? DOCTOR_NAV_ITEMS : NAV_ITEMS;
   const bottomTabs = isDoctor ? DOCTOR_BOTTOM_TABS : BOTTOM_TABS;
 
-  const handleLogout = () => base44.auth.logout();
+  const handleLogout = () => authLogout();
 
   // En el onboarding no mostramos header ni menús: la selección de perfil es obligatoria
   if (currentPageName === "Onboarding") {

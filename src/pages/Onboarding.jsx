@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, CreditCard, ExternalLink, FileText, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ const PROVINCES = [
 
 export default function Onboarding() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const { user } = useAuth();
   const [step, setStep] = useState("choose"); // "choose" | "patient" | "ong"
   const [saving, setSaving] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -49,17 +50,11 @@ export default function Onboarding() {
   });
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
-      setUser(u);
-      // Pre-fill with user data
-      setPatientForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email || "" }));
-      setOngForm((f) => ({ ...f, email: u.email || "" }));
-
-      // Si ya tiene un perfil registrado, lo llevamos a su área correspondiente
-      const route = await resolveProfileRoute(u.email);
-      if (route) navigate(route);
-    }).catch(() => {});
-  }, []);
+    if (!user?.email) return;
+    setPatientForm((f) => ({ ...f, full_name: user.full_name || "", email: user.email || "" }));
+    setOngForm((f) => ({ ...f, email: user.email || "" }));
+    resolveProfileRoute(user.email).then((route) => { if (route) navigate(route); }).catch(() => {});
+  }, [user?.email]);
 
   const toggleProduct = (p) => {
     setOngForm((f) => ({
@@ -73,7 +68,7 @@ export default function Onboarding() {
   const handleSavePatient = async () => {
     setSaving(true);
     try {
-      await base44.entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
+      await entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
       await saveProfileType("paciente");
       navigate(createPageUrl("Home"));
     } catch (err) {
@@ -87,7 +82,7 @@ export default function Onboarding() {
   const handleSaveOng = async () => {
     setSaving(true);
     try {
-      await base44.entities.Dispensary.create({ ...ongForm, type: "ong", is_enabled: false });
+      await entities.Dispensary.create({ ...ongForm, type: "ong", is_enabled: false });
       await saveProfileType("ong");
       navigate(createPageUrl("Home"));
     } catch (err) {
