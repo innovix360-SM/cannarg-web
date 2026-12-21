@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { MessageCircle, ArrowLeft } from "lucide-react";
 import ConversationList from "../components/chat/ConversationList";
 import ChatWindow from "../components/chat/ChatWindow";
@@ -22,8 +24,8 @@ export default function Chat() {
       setUser(u);
 
       const [patients, dispensaries] = await Promise.all([
-        base44.entities.Patient.filter({ email: u.email }),
-        base44.entities.Dispensary.filter({ email: u.email }),
+        entities.Patient.filter({ email: u.email }),
+        entities.Dispensary.filter({ email: u.email }),
       ]);
 
       let currentPatient = null;
@@ -48,9 +50,9 @@ export default function Chat() {
     let allMessages = [];
 
     if (pat) {
-      allMessages = await base44.entities.Message.filter({ patient_id: pat.id }, "-created_date");
+      allMessages = await entities.Message.filter({ patient_id: pat.id }, "-created_date");
     } else if (disp) {
-      allMessages = await base44.entities.Message.filter({ dispensary_id: disp.id }, "-created_date");
+      allMessages = await entities.Message.filter({ dispensary_id: disp.id }, "-created_date");
     }
 
     // Group by conversation_id

@@ -1,6 +1,6 @@
 // Turno automático: primer horario libre del médico elegido.
 
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
 
 const SLOT_HOURS = [9, 10, 11, 14, 15, 16, 17];
 const DAYS_AHEAD = 21;
@@ -34,7 +34,7 @@ function buildSlots() {
 }
 
 export async function nextAvailableSlot(doctorId) {
-  const taken = await base44.entities.AdmissionRequest.filter({ doctor_id: doctorId });
+  const taken = await entities.AdmissionRequest.filter({ doctor_id: doctorId });
   const takenSet = new Set(taken.map((r) => r.appointment_date).filter(Boolean));
   return buildSlots().find((s) => !takenSet.has(s)) || null;
 }

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import {
   Loader2, FileCheck, Calendar, Download, ExternalLink,
   ShieldCheck, Stethoscope, Clock, ChevronRight,
@@ -15,14 +17,14 @@ export default function MyAdmission() {
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients[0]) setPatient(patients[0]);
     }).catch(() => {});
   }, []);
 
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ["admissionRequests", patient?.id],
-    queryFn: () => patient ? base44.entities.AdmissionRequest.filter({ patient_id: patient.id }, "-created_date") : [],
+    queryFn: () => patient ? entities.AdmissionRequest.filter({ patient_id: patient.id }, "-created_date") : [],
     enabled: !!patient,
   });
 

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Shield, FileSignature, ClipboardCheck, Download, AlertCircle, Loader2 } from "lucide-react";
 import AdminPasswordGate from "@/components/admin/AdminPasswordGate";
 import PendingApprovals from "@/components/admin/PendingApprovals";
@@ -22,7 +24,7 @@ export default function AdminContracts() {
 
   const { data: contracts = [], isLoading: loadingContracts } = useQuery({
     queryKey: ["admin-contracts"],
-    queryFn: () => base44.entities.Contract.list("-created_date"),
+    queryFn: () => entities.Contract.list("-created_date"),
     enabled: user?.role === "admin",
   });
 

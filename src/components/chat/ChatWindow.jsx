@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { supabase } from "@/api/supabaseClient";
 import { Send, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,38 +15,39 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
 
   useEffect(() => {
     if (!conversation) return;
+    const convId = conversation.conversation_id;
 
-    // Load messages
-    base44.entities.Message.filter({ conversation_id: conversation.conversation_id }, "created_date")
+    entities.Message.filter({ conversation_id: convId }, "created_at")
       .then(setMessages);
 
-    // Mark as read
-    base44.entities.Message.filter({
-      conversation_id: conversation.conversation_id,
-      is_read: false,
-    }).then((unread) => {
-      unread.forEach((m) => {
-        if (m.sender_id !== currentUser.email) {
-          base44.entities.Message.update(m.id, { is_read: true });
-        }
-      });
-    });
-
-    // Subscribe to real-time updates
-    const unsubscribe = base44.entities.Message.subscribe((event) => {
-      if (event.data?.conversation_id !== conversation.conversation_id) return;
-      if (event.type === "create") {
-        setMessages((prev) => {
-          if (prev.find((m) => m.id === event.id)) return prev;
-          return [...prev, event.data];
+    entities.Message.filter({ conversation_id: convId, is_read: false })
+      .then((unread) => {
+        unread.forEach((m) => {
+          if (m.sender_id !== currentUser?.email) {
+            entities.Message.update(m.id, { is_read: true });
+          }
         });
-        if (event.data.sender_id !== currentUser.email) {
-          base44.entities.Message.update(event.id, { is_read: true });
-        }
-      }
-    });
+      });
 
-    return () => unsubscribe();
+    // Supabase Realtime subscription for new messages
+    const channel = supabase
+      .channel(`chat_${convId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` },
+        (payload) => {
+          setMessages((prev) => {
+            if (prev.find((m) => m.id === payload.new.id)) return prev;
+            return [...prev, payload.new];
+          });
+          if (payload.new.sender_id !== currentUser?.email) {
+            entities.Message.update(payload.new.id, { is_read: true });
+          }
+        }
+      )
+      .subscribe();
+
+    return () => supabase.removeChannel(channel);
   }, [conversation?.conversation_id]);
 
   useEffect(() => {
@@ -67,11 +69,10 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
       patient_name: conversation.patient_name,
       is_read: false,
     };
-    // Optimistic update: show message immediately with a temp id
-    const optimisticMsg = { ...msgData, id: `optimistic-${Date.now()}`, created_date: new Date().toISOString() };
+    const optimisticMsg = { ...msgData, id: `optimistic-${Date.now()}`, created_at: new Date().toISOString() };
     setMessages((prev) => [...prev, optimisticMsg]);
     setText("");
-    await base44.entities.Message.create(msgData);
+    await entities.Message.create(msgData);
     setSending(false);
   };
 
@@ -87,9 +88,8 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
     );
   }
 
-  // Group messages by date
   const grouped = messages.reduce((acc, msg) => {
-    const day = msg.created_date ? format(new Date(msg.created_date), "d MMM yyyy", { locale: es }) : "Hoy";
+    const day = msg.created_at ? format(new Date(msg.created_at), "d MMM yyyy", { locale: es }) : "Hoy";
     if (!acc[day]) acc[day] = [];
     acc[day].push(msg);
     return acc;
@@ -97,7 +97,6 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
       <div className="px-5 py-4 border-b border-stone-100 flex items-center gap-3 bg-white">
         <div className="w-9 h-9 bg-emerald-100 rounded-xl flex items-center justify-center font-bold text-emerald-700">
           {conversation.otherName?.[0]?.toUpperCase()}
@@ -108,7 +107,6 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
         </div>
       </div>
 
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-stone-50/50">
         {Object.entries(grouped).map(([day, msgs]) => (
           <div key={day}>
@@ -119,7 +117,7 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
             </div>
             <div className="space-y-2">
               {msgs.map((msg) => {
-                const isMe = msg.sender_id === currentUser.email;
+                const isMe = msg.sender_id === currentUser?.email;
                 return (
                   <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
@@ -129,7 +127,7 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
                     }`}>
                       <p className="text-sm leading-relaxed">{msg.content}</p>
                       <p className={`text-xs mt-1 ${isMe ? "text-emerald-200" : "text-stone-400"}`}>
-                        {msg.created_date && format(new Date(msg.created_date), "HH:mm")}
+                        {msg.created_at && format(new Date(msg.created_at), "HH:mm")}
                       </p>
                     </div>
                   </div>
@@ -141,7 +139,6 @@ export default function ChatWindow({ conversation, currentUser, senderType }) {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
       <div className="p-4 border-t border-stone-100 bg-white flex gap-3 items-center">
         <Input
           value={text}

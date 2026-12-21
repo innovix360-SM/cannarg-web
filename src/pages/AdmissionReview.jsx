@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,9 +40,9 @@ export default function AdmissionReview() {
     if (!requestId) { setLoading(false); return; }
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const docs = await base44.entities.Doctor.filter({ user_email: u.email });
+      const docs = await entities.Doctor.filter({ user_email: u.email });
       if (docs[0]) setDoctor(docs[0]);
-      const r = await base44.entities.AdmissionRequest.get(requestId);
+      const r = await entities.AdmissionRequest.get(requestId);
       setReq(r);
       if (r.appointment_date) setAppointmentDate(r.appointment_date);
       if (r.appointment_notes) setAppointmentNotes(r.appointment_notes);
@@ -49,7 +51,7 @@ export default function AdmissionReview() {
   }, [requestId]);
 
   const refresh = async () => {
-    const r = await base44.entities.AdmissionRequest.get(requestId);
+    const r = await entities.AdmissionRequest.get(requestId);
     setReq(r);
   };
 
@@ -59,7 +61,7 @@ export default function AdmissionReview() {
     if (!appointmentDate) return toast({ title: "Elegí fecha y hora del turno", variant: "destructive" });
     setPhase("taking");
     try {
-      await base44.entities.AdmissionRequest.update(requestId, {
+      await entities.AdmissionRequest.update(requestId, {
         doctor_id: doctor.id,
         doctor_name: doctor.full_name,
         appointment_date: appointmentDate,
@@ -149,7 +151,7 @@ export default function AdmissionReview() {
       const { file_url: signedFileUrl } = await base44.integrations.Core.UploadPublicFile({ file });
 
       // Update request
-      await base44.entities.AdmissionRequest.update(requestId, {
+      await entities.AdmissionRequest.update(requestId, {
         documentation_url: docUrl,
         documentation_hash: docHash,
         doctor_signature: doctorSignature,

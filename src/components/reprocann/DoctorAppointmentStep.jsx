@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
 import { Calendar, Check, Loader2, Stethoscope } from "lucide-react";
 import { nextAvailableSlot, formatSlot } from "@/lib/appointments";
 
@@ -9,7 +9,7 @@ export default function DoctorAppointmentStep({ selection, onSelect }) {
 
   const { data: doctors = [], isLoading } = useQuery({
     queryKey: ["doctores-verificados"],
-    queryFn: () => base44.entities.Doctor.filter({ is_verified: true }, "-created_date"),
+    queryFn: () => entities.Doctor.filter({ is_verified: true }, "-created_date"),
   });
 
   const choose = async (doc) => {

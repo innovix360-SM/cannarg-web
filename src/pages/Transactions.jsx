@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Receipt, Flower2, Droplets, Cookie, Star, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
@@ -18,14 +20,14 @@ export default function Transactions() {
 
   useEffect(() => {
     base44.auth.me().then(async (u) => {
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) setPatient(patients[0]);
     }).catch(() => {});
   }, []);
 
   const { data: transactions = [], isLoading } = useQuery({
     queryKey: ["my-transactions", patient?.id],
-    queryFn: () => base44.entities.Transaction.filter({ patient_id: patient.id }, "-created_date"),
+    queryFn: () => entities.Transaction.filter({ patient_id: patient.id }, "-created_date"),
     enabled: !!patient,
   });
 

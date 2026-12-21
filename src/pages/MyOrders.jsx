@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { ShoppingCart, Package } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -18,21 +20,21 @@ export default function MyOrders() {
 
   useEffect(() => {
     base44.auth.me().then(async (u) => {
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) setPatient(patients[0]);
     }).catch(() => {});
   }, []);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ["my-orders", patient?.id],
-    queryFn: () => base44.entities.Order.filter({ patient_id: patient.id }, "-created_date"),
+    queryFn: () => entities.Order.filter({ patient_id: patient.id }, "-created_date"),
     enabled: !!patient,
     refetchInterval: 15000, // poll every 15s for status updates
   });
 
   // Real-time subscription
   useEffect(() => {
-    const unsub = base44.entities.Order.subscribe(() => {
+    const unsub = entities.Order.subscribe(() => {
       queryClient.invalidateQueries({ queryKey: ["my-orders", patient?.id] });
     });
     return unsub;

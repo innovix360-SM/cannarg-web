@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Loader2, Check, X, Stethoscope, Eye } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import DocumentLink from "@/components/doctor/DocumentLink";
@@ -21,11 +23,11 @@ export default function AdminDoctors() {
 
   const { data: doctors = [], isLoading } = useQuery({
     queryKey: ["doctors", "all"],
-    queryFn: () => base44.entities.Doctor.list(),
+    queryFn: () => entities.Doctor.list(),
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, ...patch }) => base44.entities.Doctor.update(id, patch),
+    mutationFn: async ({ id, ...patch }) => entities.Doctor.update(id, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["doctors"] });
       toast({ title: "Estado actualizado", variant: "success" });

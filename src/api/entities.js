@@ -62,6 +62,21 @@ function makeAdapter(table) {
       const { error } = await supabase.from(table).delete().eq('id', id)
       if (error) throw error
     },
+    async updateMany(where = {}, patch = {}) {
+      const data = patch.$set ?? patch
+      let q = supabase.from(table).update(data)
+      for (const [k, v] of Object.entries(where)) q = q.eq(k, v)
+      const { error } = await q
+      if (error) throw error
+    },
+    subscribe(callback) {
+      const channel = supabase.channel(`rt_${table}_${Date.now()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+          callback(payload.new ?? payload.old ?? payload)
+        })
+        .subscribe()
+      return () => supabase.removeChannel(channel)
+    },
   }
 }
 

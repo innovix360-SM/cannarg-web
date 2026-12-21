@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Loader2, ClipboardCheck, ChevronRight, Inbox } from "lucide-react";
 import AdmissionStatusBadge from "@/components/reprocann/AdmissionStatusBadge";
 import { useNavigate } from "react-router-dom";
@@ -26,7 +28,7 @@ export default function AdmissionRequests() {
 
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ["admissionRequests", "all"],
-    queryFn: () => base44.entities.AdmissionRequest.list(),
+    queryFn: () => entities.AdmissionRequest.list(),
   });
 
   if (loading) {

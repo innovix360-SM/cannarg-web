@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Save, DollarSign, Wallet } from "lucide-react";
@@ -28,7 +30,7 @@ export default function AdminConfig() {
 
   const { data: configs = [], isLoading } = useQuery({
     queryKey: ["appConfig"],
-    queryFn: () => base44.entities.AppConfig.list(),
+    queryFn: () => entities.AppConfig.list(),
   });
 
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function AdminConfig() {
       const updates = FIELDS.map((f) => {
         const c = values[f.key];
         if (!c) return null;
-        return base44.entities.AppConfig.update(c.id, { value: String(c.value ?? "") });
+        return entities.AppConfig.update(c.id, { value: String(c.value ?? "") });
       }).filter(Boolean);
       await Promise.all(updates);
     },

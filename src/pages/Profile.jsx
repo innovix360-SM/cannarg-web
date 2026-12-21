@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
+import { auth } from "@/api/authClient";
 import { useMutation } from "@tanstack/react-query";
 import {
   User, Shield, Star, Save, Loader2, CheckCircle, AlertCircle, Trash2
@@ -39,7 +42,7 @@ export default function Profile() {
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) {
         setPatient(patients[0]);
         setForm((prev) => ({ ...prev, ...patients[0] }));
@@ -53,11 +56,11 @@ export default function Profile() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (isNew) {
-        const created = await base44.entities.Patient.create({ ...form, points: 0, is_verified: false });
+        const created = await entities.Patient.create({ ...form, points: 0, is_verified: false });
         setPatient(created);
         setIsNew(false);
       } else {
-        await base44.entities.Patient.update(patient.id, form);
+        await entities.Patient.update(patient.id, form);
       }
     },
     onSuccess: () => toast.success("Perfil guardado correctamente"),
@@ -67,9 +70,9 @@ export default function Profile() {
 
   const handleDeleteAccount = async () => {
     if (patient) {
-      await base44.entities.Patient.delete(patient.id);
+      await entities.Patient.delete(patient.id);
     }
-    base44.auth.logout();
+    auth.logout();
     toast.success("Cuenta eliminada");
   };
 

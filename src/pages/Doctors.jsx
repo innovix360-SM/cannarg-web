@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Search, Stethoscope, MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export default function Doctors() {
 
   const { data: doctors = [], isLoading } = useQuery({
     queryKey: ["doctors", "verified"],
-    queryFn: () => base44.entities.Doctor.filter({ is_verified: true }),
+    queryFn: () => entities.Doctor.filter({ is_verified: true }),
   });
 
   const filtered = doctors.filter((d) => {

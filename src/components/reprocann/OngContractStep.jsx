@@ -1,13 +1,13 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
 import { Building2, Check, FileText, Loader2 } from "lucide-react";
 import { buildContractText } from "@/lib/contracts";
 
 export default function OngContractStep({ contractType, party, ong, onOngChange, accepted, onAcceptedChange }) {
   const { data: ongs = [], isLoading } = useQuery({
     queryKey: ["ongs-habilitadas"],
-    queryFn: () => base44.entities.Dispensary.filter({ type: "ong", is_enabled: true }, "-created_date"),
+    queryFn: () => entities.Dispensary.filter({ type: "ong", is_enabled: true }, "-created_date"),
   });
 
   const contractText = ong ? buildContractText({ contractType, party, ong }) : "";

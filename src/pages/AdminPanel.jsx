@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Shield, CheckCircle, XCircle, Users, Store, Clock, AlertCircle, Loader2, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,24 +23,24 @@ export default function AdminPanel() {
 
   const { data: pendingPatients = [] } = useQuery({
     queryKey: ["admin-pending-patients"],
-    queryFn: () => base44.entities.Patient.filter({ is_verified: false }, "-created_date"),
+    queryFn: () => entities.Patient.filter({ is_verified: false }, "-created_date"),
     enabled: user?.role === "admin",
   });
 
   const { data: pendingDispensaries = [] } = useQuery({
     queryKey: ["admin-pending-dispensaries"],
-    queryFn: () => base44.entities.Dispensary.filter({ is_enabled: false }, "-created_date"),
+    queryFn: () => entities.Dispensary.filter({ is_enabled: false }, "-created_date"),
     enabled: user?.role === "admin",
   });
 
   const { data: allDispensaries = [] } = useQuery({
     queryKey: ["admin-all-dispensaries"],
-    queryFn: () => base44.entities.Dispensary.list("-created_date"),
+    queryFn: () => entities.Dispensary.list("-created_date"),
     enabled: user?.role === "admin" && tab === "dispensaries",
   });
 
   const approvePatient = useMutation({
-    mutationFn: (id) => base44.entities.Patient.update(id, { is_verified: true }),
+    mutationFn: (id) => entities.Patient.update(id, { is_verified: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-pending-patients"] });
       toast.success("Paciente aprobado");
@@ -46,7 +48,7 @@ export default function AdminPanel() {
   });
 
   const rejectPatient = useMutation({
-    mutationFn: (id) => base44.entities.Patient.delete(id),
+    mutationFn: (id) => entities.Patient.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-pending-patients"] });
       toast.success("Paciente rechazado y eliminado");
@@ -54,7 +56,7 @@ export default function AdminPanel() {
   });
 
   const enableDispensary = useMutation({
-    mutationFn: (id) => base44.entities.Dispensary.update(id, { is_enabled: true }),
+    mutationFn: (id) => entities.Dispensary.update(id, { is_enabled: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-pending-dispensaries"] });
       queryClient.invalidateQueries({ queryKey: ["admin-all-dispensaries"] });
@@ -63,7 +65,7 @@ export default function AdminPanel() {
   });
 
   const disableDispensary = useMutation({
-    mutationFn: (id) => base44.entities.Dispensary.update(id, { is_enabled: false }),
+    mutationFn: (id) => entities.Dispensary.update(id, { is_enabled: false }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-all-dispensaries"] });
       toast.success("Dispensario deshabilitado");
@@ -302,7 +304,7 @@ export default function AdminPanel() {
                     className="rounded-xl gap-1.5 border-red-200 text-red-500 hover:bg-red-50"
                     onClick={() => {
                       if (confirm(`¿Rechazar a ${d.name}?`)) {
-                        base44.entities.Dispensary.delete(d.id).then(() => {
+                        entities.Dispensary.delete(d.id).then(() => {
                           queryClient.invalidateQueries({ queryKey: ["admin-pending-dispensaries"] });
                           toast.success("Organización rechazada");
                         });

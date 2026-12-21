@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { useSearchParams } from "react-router-dom";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, FileUp, KeyRound, ShieldCheck, ExternalLink, CheckCircle2 } from "lucide-react";
@@ -39,17 +41,17 @@ export default function CertificateUpload() {
     }
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const docs = await base44.entities.Doctor.filter({ user_email: u.email });
+      const docs = await entities.Doctor.filter({ user_email: u.email });
       if (!docs[0]) {
         setLoading(false);
         return;
       }
       setDoctor(docs[0]);
-      const r = await base44.entities.ReprocannRequest.get(requestId);
+      const r = await entities.ReprocannRequest.get(requestId);
       setReq(r);
       if (r.patient_id) {
         try {
-          const p = await base44.entities.Patient.get(r.patient_id);
+          const p = await entities.Patient.get(r.patient_id);
           setPatient(p);
         } catch {}
       }
@@ -98,7 +100,7 @@ export default function CertificateUpload() {
 
       // 5. Guardar certificado
       const now = new Date().toISOString();
-      const created = await base44.entities.ReprocannCertificate.create({
+      const created = await entities.ReprocannCertificate.create({
         request_id: req.id,
         patient_id: req.patient_id,
         patient_name: req.patient_name,
@@ -113,7 +115,7 @@ export default function CertificateUpload() {
       });
 
       // 6. Actualizar solicitud
-      await base44.entities.ReprocannRequest.update(req.id, {
+      await entities.ReprocannRequest.update(req.id, {
         status: "certificate_issued",
         doctor_notes: doctorNotes,
       });

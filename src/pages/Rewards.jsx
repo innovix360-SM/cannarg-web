@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Gift, Star, Check, Clock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,26 +35,26 @@ export default function Rewards() {
 
   useEffect(() => {
     base44.auth.me().then(async (u) => {
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) setPatient(patients[0]);
     }).catch(() => {});
   }, []);
 
   const { data: rewards = [] } = useQuery({
     queryKey: ["my-rewards", patient?.id],
-    queryFn: () => base44.entities.Reward.filter({ patient_id: patient.id }, "-created_date"),
+    queryFn: () => entities.Reward.filter({ patient_id: patient.id }, "-created_date"),
     enabled: !!patient,
   });
 
   const { data: dispensaries = [] } = useQuery({
     queryKey: ["dispensaries-list"],
-    queryFn: () => base44.entities.Dispensary.filter({ is_enabled: true }),
+    queryFn: () => entities.Dispensary.filter({ is_enabled: true }),
   });
 
   const redeemMutation = useMutation({
     mutationFn: async () => {
       const disp = dispensaries.find((d) => d.id === dispensaryId);
-      await base44.entities.Reward.create({
+      await entities.Reward.create({
         patient_id: patient.id,
         dispensary_id: dispensaryId,
         dispensary_name: disp?.name || "",
@@ -60,7 +62,7 @@ export default function Rewards() {
         discount_description: selectedTier.discount,
         status: "pendiente",
       });
-      await base44.entities.Patient.update(patient.id, {
+      await entities.Patient.update(patient.id, {
         points: (patient.points || 0) - selectedTier.points,
       });
       setPatient({ ...patient, points: (patient.points || 0) - selectedTier.points });

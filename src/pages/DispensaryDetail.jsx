@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
@@ -31,7 +33,7 @@ export default function DispensaryDetail() {
 
   useEffect(() => {
     base44.auth.me().then(async (u) => {
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) setPatient(patients[0]);
     }).catch(() => {});
   }, []);
@@ -39,7 +41,7 @@ export default function DispensaryDetail() {
   const { data: dispensary, isLoading } = useQuery({
     queryKey: ["dispensary", id],
     queryFn: async () => {
-      const list = await base44.entities.Dispensary.filter({ id });
+      const list = await entities.Dispensary.filter({ id });
       return list[0];
     },
     enabled: !!id,
@@ -47,20 +49,20 @@ export default function DispensaryDetail() {
 
   const { data: reviews = [] } = useQuery({
     queryKey: ["reviews", id],
-    queryFn: () => base44.entities.Review.filter({ dispensary_id: id }, "-created_date"),
+    queryFn: () => entities.Review.filter({ dispensary_id: id }, "-created_date"),
     enabled: !!id,
   });
 
   const { data: myReview = [] } = useQuery({
     queryKey: ["my-review", patient?.id, id],
-    queryFn: () => base44.entities.Review.filter({ patient_id: patient.id, dispensary_id: id }),
+    queryFn: () => entities.Review.filter({ patient_id: patient.id, dispensary_id: id }),
     enabled: !!patient && !!id,
   });
   const alreadyReviewed = myReview.length > 0;
 
   const reviewMutation = useMutation({
     mutationFn: async () => {
-      await base44.entities.Review.create({
+      await entities.Review.create({
         patient_id: patient.id,
         dispensary_id: id,
         type: reviewType,
@@ -69,7 +71,7 @@ export default function DispensaryDetail() {
         dispensary_name: dispensary.name,
       });
       const field = reviewType === "positiva" ? "positive_reviews" : "negative_reviews";
-      await base44.entities.Dispensary.update(id, {
+      await entities.Dispensary.update(id, {
         [field]: (dispensary[field] || 0) + 1,
         total_reviews: (dispensary.total_reviews || 0) + 1,
       });
@@ -84,14 +86,14 @@ export default function DispensaryDetail() {
 
   const txMutation = useMutation({
     mutationFn: async () => {
-      await base44.entities.Transaction.create({
+      await entities.Transaction.create({
         patient_id: patient.id,
         dispensary_id: id,
         dispensary_name: dispensary.name,
         ...txData,
         points_earned: 1,
       });
-      await base44.entities.Patient.update(patient.id, {
+      await entities.Patient.update(patient.id, {
         points: (patient.points || 0) + 1,
       });
       setPatient({ ...patient, points: (patient.points || 0) + 1 });

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,19 +28,19 @@ export default function RequestReprocann() {
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients[0]) setPatient(patients[0]);
     }).catch(() => navigate("/"));
   }, []);
 
   const { data: doctors = [] } = useQuery({
     queryKey: ["doctors", "verified"],
-    queryFn: () => base44.entities.Doctor.filter({ is_verified: true }),
+    queryFn: () => entities.Doctor.filter({ is_verified: true }),
   });
 
   const { data: configs = [] } = useQuery({
     queryKey: ["appConfig"],
-    queryFn: () => base44.entities.AppConfig.list(),
+    queryFn: () => entities.AppConfig.list(),
   });
 
   const cfg = (key) => configs.find((c) => c.key === key)?.value || "";
@@ -65,7 +67,7 @@ export default function RequestReprocann() {
   const createMutation = useMutation({
     mutationFn: async () => {
       const amount = paymentMethod === "ars" ? priceArs : priceUsdt;
-      return base44.entities.ReprocannRequest.create({
+      return entities.ReprocannRequest.create({
         patient_id: patient.id,
         patient_name: patient.full_name,
         doctor_id: doctorId,

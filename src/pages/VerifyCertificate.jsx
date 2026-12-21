@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Loader2, ShieldCheck, ShieldX, ExternalLink, FileBadge2, User, Stethoscope } from "lucide-react";
 import { truncateHash } from "@/lib/reprocannCrypto";
 
@@ -16,7 +17,7 @@ export default function VerifyCertificate() {
       setLoading(false);
       return;
     }
-    base44.entities.ReprocannCertificate.get(certId)
+    entities.ReprocannCertificate.get(certId)
       .then((c) => {
         if (c) {
           setCert(c);

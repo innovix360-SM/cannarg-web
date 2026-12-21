@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
@@ -33,7 +35,7 @@ export default function DoctorDashboard() {
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const docs = await base44.entities.Doctor.filter({ user_email: u.email });
+      const docs = await entities.Doctor.filter({ user_email: u.email });
       if (docs[0]) {
         setDoctor(docs[0]);
         setPriceEdit(docs[0].consultation_price?.toString() || "");
@@ -44,18 +46,18 @@ export default function DoctorDashboard() {
 
   const { data: admissions = [], isLoading: loadingAdmissions } = useQuery({
     queryKey: ["admissionRequests", "doctor", doctor?.id],
-    queryFn: () => doctor ? base44.entities.AdmissionRequest.filter({ doctor_id: doctor.id }, "-created_date") : [],
+    queryFn: () => doctor ? entities.AdmissionRequest.filter({ doctor_id: doctor.id }, "-created_date") : [],
     enabled: !!doctor,
   });
 
   const { data: certificates = [], isLoading: loadingCerts } = useQuery({
     queryKey: ["reprocannCertificates", "doctor", doctor?.id],
-    queryFn: () => doctor ? base44.entities.ReprocannCertificate.filter({ doctor_id: doctor.id }, "-created_date") : [],
+    queryFn: () => doctor ? entities.ReprocannCertificate.filter({ doctor_id: doctor.id }, "-created_date") : [],
     enabled: !!doctor,
   });
 
   const updatePriceMutation = useMutation({
-    mutationFn: async () => base44.entities.Doctor.update(doctor.id, { consultation_price: Number(priceEdit) }),
+    mutationFn: async () => entities.Doctor.update(doctor.id, { consultation_price: Number(priceEdit) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admissionRequests", "doctor"] });
       setDoctor((d) => ({ ...d, consultation_price: Number(priceEdit) }));

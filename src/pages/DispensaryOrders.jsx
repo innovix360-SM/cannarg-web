@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { ClipboardList, Check, X, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,28 +33,28 @@ export default function DispensaryOrders() {
 
   useEffect(() => {
     base44.auth.me().then(async (u) => {
-      const list = await base44.entities.Dispensary.filter({ email: u.email });
+      const list = await entities.Dispensary.filter({ email: u.email });
       if (list.length > 0) setDispensary(list[0]);
     }).catch(() => {});
   }, []);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ["dispensary-orders", dispensary?.id],
-    queryFn: () => base44.entities.Order.filter({ dispensary_id: dispensary.id }, "-created_date"),
+    queryFn: () => entities.Order.filter({ dispensary_id: dispensary.id }, "-created_date"),
     enabled: !!dispensary,
     refetchInterval: 15000,
   });
 
   // Real-time subscription
   useEffect(() => {
-    const unsub = base44.entities.Order.subscribe(() => {
+    const unsub = entities.Order.subscribe(() => {
       queryClient.invalidateQueries({ queryKey: ["dispensary-orders", dispensary?.id] });
     });
     return unsub;
   }, [dispensary?.id, queryClient]);
 
   const updateStatus = async (orderId, status, extra = {}) => {
-    await base44.entities.Order.update(orderId, { status, ...extra });
+    await entities.Order.update(orderId, { status, ...extra });
     queryClient.invalidateQueries({ queryKey: ["dispensary-orders", dispensary?.id] });
     toast.success(`Pedido marcado como ${status}`);
     setRejectTarget(null);

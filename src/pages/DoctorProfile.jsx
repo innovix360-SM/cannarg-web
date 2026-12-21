@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { base44 } from "@/api/base44Client";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,7 +45,7 @@ export default function DoctorProfile() {
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const docs = await base44.entities.Doctor.filter({ user_email: u.email });
+      const docs = await entities.Doctor.filter({ user_email: u.email });
       if (docs[0]) {
         setDoctor(docs[0]);
         setForm({
@@ -91,12 +93,12 @@ export default function DoctorProfile() {
     setSaving(true);
     try {
       if (doctor) {
-        await base44.entities.Doctor.update(doctor.id, form);
+        await entities.Doctor.update(doctor.id, form);
         toast({ title: "Perfil actualizado", variant: "success" });
       } else {
         // Generar par de claves
         const { publicKeyJwk, privateKeyJwk } = await generateKeyPair();
-        const created = await base44.entities.Doctor.create({
+        const created = await entities.Doctor.create({
           ...form,
           public_key: publicKeyJwk,
           user_email: user.email,
@@ -111,7 +113,7 @@ export default function DoctorProfile() {
           privateKeyJwk,
           publicKeyJwk,
         });
-        await base44.entities.Contract.create(contract);
+        await entities.Contract.create(contract);
         await saveProfileType("medico");
 
         setDoctor(created);

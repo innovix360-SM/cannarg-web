@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Loader2, FileText, Download, QrCode, ChevronRight } from "lucide-react";
 import RequestStatusBadge from "@/components/reprocann/RequestStatusBadge";
 import { useToast } from "@/components/ui/use-toast";
@@ -14,20 +16,20 @@ export default function MyRequests() {
   useEffect(() => {
     base44.auth.me().then(async (u) => {
       setUser(u);
-      const patients = await base44.entities.Patient.filter({ email: u.email });
+      const patients = await entities.Patient.filter({ email: u.email });
       if (patients[0]) setPatient(patients[0]);
     }).catch(() => {});
   }, []);
 
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ["reprocannRequests", patient?.id],
-    queryFn: () => patient ? base44.entities.ReprocannRequest.filter({ patient_id: patient.id }, "-created_date") : [],
+    queryFn: () => patient ? entities.ReprocannRequest.filter({ patient_id: patient.id }, "-created_date") : [],
     enabled: !!patient,
   });
 
   const { data: certificates = [] } = useQuery({
     queryKey: ["reprocannCertificates", patient?.id],
-    queryFn: () => patient ? base44.entities.ReprocannCertificate.filter({ patient_id: patient.id }) : [],
+    queryFn: () => patient ? entities.ReprocannCertificate.filter({ patient_id: patient.id }) : [],
     enabled: !!patient,
   });
 

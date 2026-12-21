@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
+import { useAuth } from "@/lib/AuthContext";
 import { Search, Flower2, Droplets, Cookie, Store, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export default function Dispensaries() {
 
   const { data: dispensaries = [], isLoading } = useQuery({
     queryKey: ["dispensaries"],
-    queryFn: () => base44.entities.Dispensary.filter({ is_enabled: true }),
+    queryFn: () => entities.Dispensary.filter({ is_enabled: true }),
   });
 
   const filtered = dispensaries.filter((d) => {

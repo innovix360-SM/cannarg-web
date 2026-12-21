@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { entities } from "@/api/entities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +24,7 @@ export default function OrderForm({ dispensary, patient, onSuccess }) {
       return;
     }
     setLoading(true);
-    await base44.entities.Order.create({
+    await entities.Order.create({
       patient_id: patient.id,
       patient_name: patient.full_name,
       patient_email: patient.email,
