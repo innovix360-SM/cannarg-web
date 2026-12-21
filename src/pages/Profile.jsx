@@ -1,0 +1,232 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useMutation } from "@tanstack/react-query";
+import {
+  User, Shield, Star, Save, Loader2, CheckCircle, AlertCircle, Trash2
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import DocumentUpload from "../components/profile/DocumentUpload";
+
+export default function Profile() {
+  const [user, setUser] = useState(null);
+  const [patient, setPatient] = useState(null);
+  const [isNew, setIsNew] = useState(false);
+  const [form, setForm] = useState({
+    full_name: "",
+    dni_number: "",
+    dni_front_photo: "",
+    dni_back_photo: "",
+    reprocann_credential: "",
+    reprocann_number: "",
+    phone: "",
+    email: "",
+    province: "",
+    city: "",
+    date_of_birth: "",
+    medical_condition: "",
+    profile_photo: "",
+  });
+
+  useEffect(() => {
+    base44.auth.me().then(async (u) => {
+      setUser(u);
+      const patients = await base44.entities.Patient.filter({ email: u.email });
+      if (patients.length > 0) {
+        setPatient(patients[0]);
+        setForm((prev) => ({ ...prev, ...patients[0] }));
+      } else {
+        setIsNew(true);
+        setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email || "" }));
+      }
+    }).catch(() => {});
+  }, []);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (isNew) {
+        const created = await base44.entities.Patient.create({ ...form, points: 0, is_verified: false });
+        setPatient(created);
+        setIsNew(false);
+      } else {
+        await base44.entities.Patient.update(patient.id, form);
+      }
+    },
+    onSuccess: () => toast.success("Perfil guardado correctamente"),
+  });
+
+  const updateField = (field, value) => setForm({ ...form, [field]: value });
+
+  const handleDeleteAccount = async () => {
+    if (patient) {
+      await base44.entities.Patient.delete(patient.id);
+    }
+    base44.auth.logout();
+    toast.success("Cuenta eliminada");
+  };
+
+  const docsComplete = form.dni_front_photo && form.dni_back_photo && form.reprocann_credential;
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900">Mi Perfil</h1>
+          <p className="text-stone-500 text-sm mt-1">Datos personales y documentación</p>
+        </div>
+        {patient && (
+          <Badge className={`${patient.is_verified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"} border-0 gap-1.5 text-sm px-3 py-1.5`}>
+            {patient.is_verified ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
+            {patient.is_verified ? "Verificado" : "Pendiente de verificación"}
+          </Badge>
+        )}
+      </div>
+
+      {/* Points banner */}
+      {patient && (
+        <div className="bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl p-5 text-white flex items-center gap-4">
+          <div className="w-14 h-14 bg-white/15 backdrop-blur-sm rounded-xl flex items-center justify-center">
+            <Star className="w-7 h-7 text-amber-300" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold">{patient.points || 0} puntos</p>
+            <p className="text-sm text-emerald-200">Acumulados por tus compras</p>
+          </div>
+        </div>
+      )}
+
+      {/* Personal Info */}
+      <div className="bg-white rounded-2xl border border-stone-200/60 p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex items-center gap-3 pb-4 border-b border-stone-100">
+          <User className="w-5 h-5 text-emerald-600" />
+          <h2 className="font-semibold text-stone-900">Información Personal</h2>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">Nombre Completo *</label>
+            <Input value={form.full_name} onChange={(e) => updateField("full_name", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">DNI *</label>
+            <Input value={form.dni_number} onChange={(e) => updateField("dni_number", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">Fecha de Nacimiento</label>
+            <Input type="date" value={form.date_of_birth} onChange={(e) => updateField("date_of_birth", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">Teléfono</label>
+            <Input value={form.phone} onChange={(e) => updateField("phone", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">Email</label>
+            <Input value={form.email} onChange={(e) => updateField("email", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">ID Trámite</label>
+            <Input value={form.reprocann_number} onChange={(e) => updateField("reprocann_number", e.target.value)} className="rounded-xl" placeholder="Ej: 12345678" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">Provincia</label>
+            <Input value={form.province} onChange={(e) => updateField("province", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-stone-700">Ciudad</label>
+            <Input value={form.city} onChange={(e) => updateField("city", e.target.value)} className="rounded-xl" />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-stone-700">Condición Médica</label>
+          <Textarea
+            value={form.medical_condition}
+            onChange={(e) => updateField("medical_condition", e.target.value)}
+            className="rounded-xl"
+            placeholder="Describí brevemente tu condición médica"
+          />
+        </div>
+      </div>
+
+      {/* Documentation */}
+      <div className="bg-white rounded-2xl border border-stone-200/60 p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex items-center gap-3 pb-4 border-b border-stone-100">
+          <Shield className="w-5 h-5 text-emerald-600" />
+          <h2 className="font-semibold text-stone-900">Documentación</h2>
+          {docsComplete && (
+            <Badge className="bg-emerald-100 text-emerald-700 border-0 ml-auto">Completa</Badge>
+          )}
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-6">
+          <DocumentUpload
+            label="DNI - Frente"
+            currentUrl={form.dni_front_photo}
+            onUpload={(url) => updateField("dni_front_photo", url)}
+          />
+          <DocumentUpload
+            label="DNI - Dorso"
+            currentUrl={form.dni_back_photo}
+            onUpload={(url) => updateField("dni_back_photo", url)}
+          />
+        </div>
+        <DocumentUpload
+          label="Credencial REPROCANN"
+          currentUrl={form.reprocann_credential}
+          onUpload={(url) => updateField("reprocann_credential", url)}
+        />
+      </div>
+
+      {/* Save */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" className="rounded-xl gap-2 border-red-200 text-red-500 hover:bg-red-50 select-none">
+              <Trash2 className="w-4 h-4" />
+              Eliminar Cuenta
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar tu cuenta?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta acción es irreversible. Se eliminarán todos tus datos de paciente y se cerrará tu sesión.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteAccount}
+                className="bg-red-500 hover:bg-red-600 rounded-xl"
+              >
+                Sí, eliminar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <Button
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending || !form.full_name || !form.dni_number}
+          className="bg-emerald-600 hover:bg-emerald-700 rounded-xl px-8 gap-2 h-12 select-none"
+          size="lg"
+        >
+          {saveMutation.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4" />
+          )}
+          {isNew ? "Crear Perfil" : "Guardar Cambios"}
+        </Button>
+      </div>
+    </div>
+  );
+}

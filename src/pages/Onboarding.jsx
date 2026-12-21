@@ -1,0 +1,507 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { base44 } from "@/api/base44Client";
+import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, CreditCard, ExternalLink, FileText, LogIn } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import DocumentUpload from "../components/profile/DocumentUpload";
+import { resolveProfileRoute, saveProfileType } from "@/lib/profileRouting";
+
+const PROVINCES = [
+  "Buenos Aires", "CABA", "Córdoba", "Santa Fe", "Mendoza", "Tucumán",
+  "Entre Ríos", "Salta", "Misiones", "Chaco", "Corrientes", "Santiago del Estero",
+  "San Juan", "Jujuy", "Río Negro", "Neuquén", "Formosa", "Chubut",
+  "San Luis", "Catamarca", "La Rioja", "La Pampa", "Santa Cruz", "Tierra del Fuego"
+];
+
+export default function Onboarding() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [step, setStep] = useState("choose"); // "choose" | "patient" | "ong"
+  const [saving, setSaving] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
+  const MEMBERSHIP_TIERS = [
+    { id: "bronce", label: "Bronce", grams: 10, price: 100000, color: "from-amber-600 to-amber-700", light: "bg-amber-50 border-amber-400 text-amber-700" },
+    { id: "plata", label: "Plata", grams: 20, price: 179900, color: "from-slate-400 to-slate-500", light: "bg-slate-50 border-slate-400 text-slate-700" },
+    { id: "oro", label: "Oro", grams: 40, price: 319900, color: "from-yellow-400 to-yellow-500", light: "bg-yellow-50 border-yellow-400 text-yellow-700" },
+  ];
+
+  const [patientForm, setPatientForm] = useState({
+    full_name: "", dni_number: "", phone: "", email: "",
+    province: "", city: "", date_of_birth: "", medical_condition: "",
+    dni_front_photo: "", dni_back_photo: "", reprocann_credential: "", reprocann_number: "",
+    membership_tier: "",
+  });
+
+  const [ongForm, setOngForm] = useState({
+    name: "", description: "", address: "", province: "", city: "",
+    phone: "", email: "",
+    products_available: [],
+    estatuto_url: "",
+    dni_autoridad_url: "",
+    solicitud_reprocann_url: "",
+    constancia_arca_url: "",
+  });
+
+  useEffect(() => {
+    base44.auth.me().then(async (u) => {
+      setUser(u);
+      // Pre-fill with user data
+      setPatientForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email || "" }));
+      setOngForm((f) => ({ ...f, email: u.email || "" }));
+
+      // Si ya tiene un perfil registrado, lo llevamos a su área correspondiente
+      const route = await resolveProfileRoute(u.email);
+      if (route) navigate(route);
+    }).catch(() => {});
+  }, []);
+
+  const toggleProduct = (p) => {
+    setOngForm((f) => ({
+      ...f,
+      products_available: f.products_available.includes(p)
+        ? f.products_available.filter((x) => x !== p)
+        : [...f.products_available, p],
+    }));
+  };
+
+  const handleSavePatient = async () => {
+    setSaving(true);
+    try {
+      await base44.entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
+      await saveProfileType("paciente");
+      navigate(createPageUrl("Home"));
+    } catch (err) {
+      console.error("Error creando paciente:", err);
+      alert("Ocurrió un error al guardar. Por favor intentá de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveOng = async () => {
+    setSaving(true);
+    try {
+      await base44.entities.Dispensary.create({ ...ongForm, type: "ong", is_enabled: false });
+      await saveProfileType("ong");
+      navigate(createPageUrl("Home"));
+    } catch (err) {
+      console.error("Error registrando ONG:", err);
+      alert("Ocurrió un error al guardar. Por favor intentá de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogin = async () => {
+    if (!user) return;
+    setLoggingIn(true);
+    try {
+      const route = await resolveProfileRoute(user.email);
+      if (route) {
+        navigate(route);
+      } else {
+        alert("No encontramos un perfil asociado a tu cuenta. Elegí un tipo de perfil para registrarte.");
+      }
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  if (step === "choose") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-xl">
+          {/* Logo */}
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl shadow-xl shadow-emerald-500/25 mb-4">
+              <Leaf className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-stone-900">Bienvenido a CannArgentina</h1>
+            <p className="text-stone-500 mt-2">¿Cómo vas a usar la plataforma?</p>
+          </div>
+
+          {/* Ya tengo cuenta */}
+          <div className="text-center mb-8">
+            <button
+              onClick={handleLogin}
+              disabled={loggingIn}
+              className="inline-flex items-center gap-2 px-6 h-11 rounded-xl border-2 border-stone-200 bg-white text-stone-700 font-medium hover:border-emerald-400 hover:text-emerald-700 transition-all duration-200 disabled:opacity-60"
+            >
+              {loggingIn ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+              Iniciar sesión
+            </button>
+            <p className="text-xs text-stone-400 mt-2">
+              ¿Ya tenés cuenta? Te llevamos a tu panel según tu tipo de perfil.
+            </p>
+          </div>
+
+          {/* Cards */}
+          <div className="grid sm:grid-cols-3 gap-4">
+            <button
+              onClick={() => setStep("patient")}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-emerald-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-emerald-100 transition-colors">
+                <User className="w-7 h-7 text-emerald-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Soy Paciente</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Accedé a dispensarios habilitados, acumulá puntos y gestioná tu tratamiento.
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-emerald-600">
+                Crear cuenta <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => setStep("ong")}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-100 transition-colors">
+                <Building2 className="w-7 h-7 text-blue-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Soy ONG / Cultivador</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Registrá tu organización y conectate con pacientes que necesitan tu ayuda.
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-blue-600">
+                Crear cuenta <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => navigate(createPageUrl("DoctorProfile"))}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-violet-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-violet-100 transition-colors">
+                <Stethoscope className="w-7 h-7 text-violet-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Soy Médico</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Ofrecé consultas, emití certificados REPROCANN y gestioná tus turnos.
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-violet-600">
+                Crear cuenta <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "patient") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 py-10 px-4">
+        <div className="w-full max-w-2xl mx-auto">
+          <button onClick={() => setStep("choose")} className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1">
+            ← Volver
+          </button>
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-11 h-11 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <User className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-stone-900">Perfil de Paciente</h1>
+              <p className="text-stone-500 text-sm">Completá tus datos para comenzar</p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-stone-200/60 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Nombre completo *</label>
+                <Input value={patientForm.full_name} onChange={(e) => setPatientForm({ ...patientForm, full_name: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">DNI *</label>
+                <Input value={patientForm.dni_number} onChange={(e) => setPatientForm({ ...patientForm, dni_number: e.target.value })} className="rounded-xl" placeholder="Ej: 35123456" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Fecha de nacimiento</label>
+                <Input type="date" value={patientForm.date_of_birth} onChange={(e) => setPatientForm({ ...patientForm, date_of_birth: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Teléfono</label>
+                <Input value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">N° REPROCANN</label>
+                <Input value={patientForm.reprocann_number} onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })} className="rounded-xl" placeholder="REP-2024-XXXXX" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Provincia</label>
+                <Select value={patientForm.province} onValueChange={(v) => setPatientForm({ ...patientForm, province: v })}>
+                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Seleccioná" /></SelectTrigger>
+                  <SelectContent>{PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Ciudad</label>
+                <Input value={patientForm.city} onChange={(e) => setPatientForm({ ...patientForm, city: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Condición médica</label>
+                <Textarea value={patientForm.medical_condition} onChange={(e) => setPatientForm({ ...patientForm, medical_condition: e.target.value })} className="rounded-xl" rows={2} />
+              </div>
+            </div>
+
+            {/* Membership Tier */}
+            <div className="border-t border-stone-100 pt-5 space-y-3">
+              <p className="text-sm font-semibold text-stone-700">Tipo de afiliación *</p>
+              <div className="grid sm:grid-cols-3 gap-3">
+                {MEMBERSHIP_TIERS.map((tier) => {
+                  const selected = patientForm.membership_tier === tier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() => { setPatientForm({ ...patientForm, membership_tier: tier.id }); setTermsAccepted(false); }}
+                      className={`relative text-left rounded-2xl border-2 p-4 transition-all duration-200 ${
+                        selected ? tier.light + " shadow-md scale-[1.02]" : "bg-white border-stone-200 hover:border-stone-300"
+                      }`}
+                    >
+                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${tier.color} flex items-center justify-center mb-3 shadow-sm`}>
+                        <span className="text-white text-lg font-bold">{tier.label[0]}</span>
+                      </div>
+                      <p className="font-bold text-stone-900 text-base">{tier.label}</p>
+                      <p className="text-sm text-stone-500 mt-0.5">{tier.grams} gr / mes</p>
+                      <p className="text-sm font-semibold text-emerald-700 mt-2">
+                        ${tier.price.toLocaleString("es-AR")}
+                      </p>
+                      {selected && (
+                        <div className="absolute top-2 right-2 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center">
+                          <Check className="w-3 h-3 text-white" />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Payment section - shown after tier selection */}
+            {patientForm.membership_tier && (() => {
+              const selectedTier = MEMBERSHIP_TIERS.find(t => t.id === patientForm.membership_tier);
+              // TODO: reemplazar plata/oro con los links reales de MercadoPago
+              const MP_LINKS = {
+                bronce: "https://mpago.la/2BTj8rQ",
+                plata: "https://mpago.la/LINK_PLATA_PENDIENTE",
+                oro: "https://mpago.la/LINK_ORO_PENDIENTE",
+              };
+              return (
+                <div className="border-t border-stone-100 pt-5 space-y-4">
+                  {/* Resumen afiliación */}
+                  <div className={`rounded-2xl border-2 p-4 ${selectedTier.light}`}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider opacity-70">Formulario de afiliación a la ONG</p>
+                        <p className="text-lg font-bold mt-0.5">Plan {selectedTier.label}</p>
+                        <p className="text-sm opacity-80">{selectedTier.grams} gr / mes</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-2xl font-bold">${selectedTier.price.toLocaleString("es-AR")}</p>
+                        <p className="text-xs opacity-70">pago único</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Términos y condiciones */}
+                  <div className="bg-stone-50 rounded-xl border border-stone-200 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-stone-700">
+                      <FileText className="w-4 h-4 shrink-0" />
+                      <p className="text-sm font-semibold">Términos y Condiciones</p>
+                    </div>
+                    <div className="text-xs text-stone-500 max-h-28 overflow-y-auto leading-relaxed pr-1">
+                      Al afiliarte a CannArgentina, aceptás que el acceso al cannabis medicinal está regulado por la Ley 27.350 y el programa REPROCANN. El uso de los productos es exclusivo para tratamiento médico autorizado. CannArgentina actúa como plataforma intermediaria entre pacientes y organizaciones habilitadas. El pago de la afiliación corresponde al plan seleccionado y no es reembolsable salvo causas de fuerza mayor. Los datos personales son tratados con confidencialidad conforme a la Ley de Protección de Datos Personales N° 25.326. La organización puede verificar la documentación antes de aprobar el acceso a los servicios.
+                    </div>
+                    <label className="flex items-start gap-3 cursor-pointer group">
+                      <div
+                        onClick={() => setTermsAccepted(!termsAccepted)}
+                        className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                          termsAccepted ? "bg-emerald-500 border-emerald-500" : "border-stone-300 bg-white group-hover:border-emerald-400"
+                        }`}
+                      >
+                        {termsAccepted && <Check className="w-3 h-3 text-white" />}
+                      </div>
+                      <span
+                        onClick={() => setTermsAccepted(!termsAccepted)}
+                        className="text-sm text-stone-600 select-none"
+                      >
+                        He leído y acepto los <span className="text-emerald-600 font-medium">términos y condiciones</span> de afiliación a la ONG.
+                      </span>
+                    </label>
+                  </div>
+
+                  {/* Botón de pago MercadoPago */}
+                  <a
+                    href={termsAccepted ? MP_LINKS[patientForm.membership_tier] : undefined}
+                    target={termsAccepted ? "_blank" : undefined}
+                    rel="noopener noreferrer"
+                    onClick={(e) => { if (!termsAccepted) e.preventDefault(); }}
+                    className={`flex items-center justify-center gap-2.5 w-full h-12 rounded-xl text-base font-semibold transition-all duration-200 ${
+                      termsAccepted
+                        ? "bg-[#009ee3] hover:bg-[#0089c7] text-white shadow-md shadow-blue-500/20 cursor-pointer"
+                        : "bg-stone-100 text-stone-400 cursor-not-allowed"
+                    }`}
+                  >
+                    <CreditCard className="w-5 h-5" />
+                    Pagar con MercadoPago
+                    {termsAccepted && <ExternalLink className="w-4 h-4 opacity-70" />}
+                  </a>
+                  <p className="text-xs text-center text-stone-400">Serás redirigido a MercadoPago para completar el pago de forma segura.</p>
+                </div>
+              );
+            })()}
+
+            <div className="border-t border-stone-100 pt-5 space-y-4">
+              <p className="text-sm font-semibold text-stone-700">Documentación requerida</p>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <DocumentUpload label="DNI - Frente" currentUrl={patientForm.dni_front_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_front_photo: url })} />
+                <DocumentUpload label="DNI - Dorso" currentUrl={patientForm.dni_back_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_back_photo: url })} />
+              </div>
+              <DocumentUpload label="Credencial REPROCANN" currentUrl={patientForm.reprocann_credential} onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })} />
+            </div>
+
+            <Button
+              onClick={handleSavePatient}
+              disabled={saving || !patientForm.full_name || !patientForm.dni_number || !patientForm.membership_tier}
+              className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base gap-2"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              Crear mi cuenta de Paciente
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "ong") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-blue-50/30 py-10 px-4">
+        <div className="w-full max-w-2xl mx-auto">
+          <button onClick={() => setStep("choose")} className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1">
+            ← Volver
+          </button>
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-11 h-11 bg-blue-50 rounded-xl flex items-center justify-center">
+              <Building2 className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-stone-900">Registrar ONG / Cultivador</h1>
+              <p className="text-stone-500 text-sm">Tu cuenta quedará pendiente de verificación</p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-stone-200/60 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Nombre de la organización *</label>
+                <Input value={ongForm.name} onChange={(e) => setOngForm({ ...ongForm, name: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Teléfono</label>
+                <Input value={ongForm.phone} onChange={(e) => setOngForm({ ...ongForm, phone: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Email de contacto</label>
+                <Input value={ongForm.email} onChange={(e) => setOngForm({ ...ongForm, email: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Provincia</label>
+                <Select value={ongForm.province} onValueChange={(v) => setOngForm({ ...ongForm, province: v })}>
+                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Seleccioná" /></SelectTrigger>
+                  <SelectContent>{PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Ciudad</label>
+                <Input value={ongForm.city} onChange={(e) => setOngForm({ ...ongForm, city: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Dirección</label>
+                <Input value={ongForm.address} onChange={(e) => setOngForm({ ...ongForm, address: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Descripción</label>
+                <Textarea value={ongForm.description} onChange={(e) => setOngForm({ ...ongForm, description: e.target.value })} className="rounded-xl" rows={3} />
+              </div>
+            </div>
+
+            {/* Products */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-stone-700">Productos que ofrecés</label>
+              <div className="flex gap-2 flex-wrap">
+                {["flores", "aceite", "comestibles"].map((p) => {
+                  const selected = ongForm.products_available.includes(p);
+                  return (
+                    <button
+                      key={p}
+                      onClick={() => toggleProduct(p)}
+                      className={`px-4 py-2 rounded-xl text-sm font-medium border-2 transition-all ${
+                        selected
+                          ? "bg-blue-50 border-blue-400 text-blue-700"
+                          : "bg-white border-stone-200 text-stone-500 hover:border-stone-300"
+                      }`}
+                    >
+                      {selected && <Check className="w-3.5 h-3.5 inline mr-1" />}
+                      {p.charAt(0).toUpperCase() + p.slice(1)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Documentación */}
+            <div className="border-t border-stone-100 pt-5 space-y-4">
+              <p className="text-sm font-semibold text-stone-700">Documentación requerida</p>
+              <p className="text-xs text-stone-400">Adjuntá los documentos escaneados o fotografiados. Son necesarios para la verificación.</p>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <DocumentUpload
+                  label="Estatuto de la organización"
+                  currentUrl={ongForm.estatuto_url}
+                  onUpload={(url) => setOngForm({ ...ongForm, estatuto_url: url })}
+                />
+                <DocumentUpload
+                  label="DNI Presidente / Secretario"
+                  currentUrl={ongForm.dni_autoridad_url}
+                  onUpload={(url) => setOngForm({ ...ongForm, dni_autoridad_url: url })}
+                />
+                <DocumentUpload
+                  label="Solicitud de permiso REPROCANN"
+                  currentUrl={ongForm.solicitud_reprocann_url}
+                  onUpload={(url) => setOngForm({ ...ongForm, solicitud_reprocann_url: url })}
+                />
+                <DocumentUpload
+                  label="Data Fiscal (ARCA / AFIP)"
+                  currentUrl={ongForm.constancia_arca_url}
+                  onUpload={(url) => setOngForm({ ...ongForm, constancia_arca_url: url })}
+                />
+              </div>
+            </div>
+
+            <div className="bg-amber-50 rounded-xl p-4 text-sm text-amber-700 border border-amber-200">
+              ⚠️ Tu cuenta quedará <strong>pendiente de verificación</strong> hasta que un administrador la apruebe.
+            </div>
+
+            <Button
+              onClick={handleSaveOng}
+              disabled={saving || !ongForm.name}
+              className="w-full h-12 bg-blue-600 hover:bg-blue-700 rounded-xl text-base gap-2"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              Registrar mi organización
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}

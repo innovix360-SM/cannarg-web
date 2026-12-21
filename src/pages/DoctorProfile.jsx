@@ -1,0 +1,275 @@
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, BadgeCheck, Clock, KeyRound, Download, AlertTriangle, Save } from "lucide-react";
+import { PROVINCES, SPECIALTIES } from "@/lib/reprocannStatus";
+import { generateKeyPair, downloadPrivateKey } from "@/lib/reprocannCrypto";
+import { signContract } from "@/lib/contracts";
+import { saveProfileType } from "@/lib/profileRouting";
+import { useToast } from "@/components/ui/use-toast";
+import OngContractStep from "@/components/reprocann/OngContractStep";
+import DoctorCredentialsSection from "@/components/doctor/DoctorCredentialsSection";
+
+export default function DoctorProfile() {
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [doctor, setDoctor] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [privateKeyExported, setPrivateKeyExported] = useState(false);
+  const [selectedOng, setSelectedOng] = useState(null);
+  const [contractAccepted, setContractAccepted] = useState(false);
+
+  const [form, setForm] = useState({
+    full_name: "",
+    matricula: "",
+    specialty: "",
+    province: "",
+    city: "",
+    bio: "",
+    phone: "",
+    email: "",
+    photo_url: "",
+    consultation_price: "",
+    degree_url: "",
+    specialty_diploma_url: "",
+  });
+
+  useEffect(() => {
+    base44.auth.me().then(async (u) => {
+      setUser(u);
+      const docs = await base44.entities.Doctor.filter({ user_email: u.email });
+      if (docs[0]) {
+        setDoctor(docs[0]);
+        setForm({
+          full_name: docs[0].full_name || "",
+          matricula: docs[0].matricula || "",
+          specialty: docs[0].specialty || "",
+          province: docs[0].province || "",
+          city: docs[0].city || "",
+          bio: docs[0].bio || "",
+          phone: docs[0].phone || "",
+          email: docs[0].email || u.email,
+          photo_url: docs[0].photo_url || "",
+          consultation_price: docs[0].consultation_price || "",
+          degree_url: docs[0].degree_url || "",
+          specialty_diploma_url: docs[0].specialty_diploma_url || "",
+        });
+      } else {
+        setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
+      }
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  const handleUploadPhoto = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      setForm((f) => ({ ...f, photo_url: file_url }));
+    } catch {
+      toast({ title: "Error al subir la foto", variant: "destructive" });
+    }
+  };
+
+  const handleSave = async () => {
+    if (!form.full_name || !form.matricula || !form.email) {
+      return toast({ title: "Completá nombre, matrícula y email", variant: "destructive" });
+    }
+    if (!doctor && (!form.degree_url || !form.specialty_diploma_url)) {
+      return toast({ title: "Subí tu título y tu diploma de especialidad", variant: "destructive" });
+    }
+    if (!doctor && (!selectedOng || !contractAccepted)) {
+      return toast({ title: "Elegí una ONG y aceptá el contrato", variant: "destructive" });
+    }
+    setSaving(true);
+    try {
+      if (doctor) {
+        await base44.entities.Doctor.update(doctor.id, form);
+        toast({ title: "Perfil actualizado", variant: "success" });
+      } else {
+        // Generar par de claves
+        const { publicKeyJwk, privateKeyJwk } = await generateKeyPair();
+        const created = await base44.entities.Doctor.create({
+          ...form,
+          public_key: publicKeyJwk,
+          user_email: user.email,
+          is_verified: false,
+        });
+
+        // Firmar el contrato de vinculación con la ONG elegida
+        const contract = await signContract({
+          contractType: "doctor_ong",
+          party: { id: created.id, ...form },
+          ong: selectedOng,
+          privateKeyJwk,
+          publicKeyJwk,
+        });
+        await base44.entities.Contract.create(contract);
+        await saveProfileType("medico");
+
+        setDoctor(created);
+        downloadPrivateKey(privateKeyJwk);
+        setPrivateKeyExported(true);
+        toast({ title: "Perfil creado y contrato firmado con la ONG", variant: "success" });
+        setTimeout(() => navigate(createPageUrl("DoctorDashboard")), 2500);
+      }
+    } catch (err) {
+      toast({ title: "Error al guardar", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-stone-400" /></div>;
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-stone-900">Mi perfil médico</h1>
+        <p className="text-stone-500 text-sm mt-1">Datos profesionales para emitir certificados REPROCANN</p>
+      </div>
+
+      {/* Estado verificación */}
+      {doctor && (
+        <div className={`rounded-xl p-4 flex items-center gap-3 ${doctor.is_verified ? "bg-emerald-50 border border-emerald-200" : "bg-amber-50 border border-amber-200"}`}>
+          {doctor.is_verified ? (
+            <BadgeCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+          ) : (
+            <Clock className="w-5 h-5 text-amber-600 shrink-0" />
+          )}
+          <p className={`text-sm font-medium ${doctor.is_verified ? "text-emerald-700" : "text-amber-700"}`}>
+            {doctor.is_verified ? "Perfil verificado" : "Pendiente de verificación por el administrador"}
+          </p>
+        </div>
+      )}
+
+      {/* Foto */}
+      <div className="bg-white rounded-2xl border border-stone-100 p-5 space-y-3">
+        <p className="text-sm font-semibold text-stone-700">Foto de perfil</p>
+        <div className="flex items-center gap-4">
+          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center overflow-hidden shrink-0">
+            {form.photo_url ? (
+              <img src={form.photo_url} alt="perfil" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-2xl font-bold text-emerald-700">{form.full_name?.[0] || "?"}</span>
+            )}
+          </div>
+          <label className="cursor-pointer text-sm text-emerald-600 font-medium hover:underline">
+            Cambiar foto
+            <input type="file" accept="image/*" className="hidden" onChange={handleUploadPhoto} />
+          </label>
+        </div>
+      </div>
+
+      {/* Datos */}
+      <div className="bg-white rounded-2xl border border-stone-100 p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-medium text-stone-600">Nombre completo *</label>
+            <Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="mt-1" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-stone-600">Matrícula *</label>
+            <Input value={form.matricula} onChange={(e) => setForm({ ...form, matricula: e.target.value })} className="mt-1" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-stone-600">Especialidad</label>
+            <select value={form.specialty} onChange={(e) => setForm({ ...form, specialty: e.target.value })} className="w-full h-10 mt-1 rounded-md border border-stone-200 bg-white px-3 text-sm">
+              <option value="">Seleccionar</option>
+              {SPECIALTIES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-stone-600">Email *</label>
+            <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1" />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-stone-600">Provincia</label>
+            <select value={form.province} onChange={(e) => setForm({ ...form, province: e.target.value })} className="w-full h-10 mt-1 rounded-md border border-stone-200 bg-white px-3 text-sm">
+              <option value="">Seleccionar</option>
+              {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-stone-600">Ciudad</label>
+            <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="mt-1" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-medium text-stone-600">Teléfono</label>
+            <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-medium text-stone-600">Precio de consulta (ARS)</label>
+            <Input type="number" value={form.consultation_price} onChange={(e) => setForm({ ...form, consultation_price: Number(e.target.value) })} className="mt-1" placeholder="Ej: 15000" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-medium text-stone-600">Bio / descripción</label>
+            <Textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="mt-1 min-h-20" placeholder="Breve descripción profesional..." />
+          </div>
+        </div>
+      </div>
+
+      {/* Título y diploma de especialidad */}
+      <DoctorCredentialsSection
+        degreeUrl={form.degree_url}
+        diplomaUrl={form.specialty_diploma_url}
+        onDegreeChange={(url) => setForm((f) => ({ ...f, degree_url: url }))}
+        onDiplomaChange={(url) => setForm((f) => ({ ...f, specialty_diploma_url: url }))}
+        verified={doctor?.credentials_verified}
+      />
+
+      {/* Contrato de vinculación con la ONG (solo en alta) */}
+      {!doctor && (
+        <OngContractStep
+          contractType="doctor_ong"
+          party={form}
+          ong={selectedOng}
+          onOngChange={setSelectedOng}
+          accepted={contractAccepted}
+          onAcceptedChange={setContractAccepted}
+        />
+      )}
+
+      {/* Sección firma digital (solo en alta) */}
+      {!doctor && (
+        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-5 h-5 text-blue-600 shrink-0" />
+            <p className="font-semibold text-blue-900">Firma digital</p>
+          </div>
+          <p className="text-sm text-blue-800">
+            Al guardar por primera vez, se generará un par de claves criptográficas en tu navegador (ECDSA P-256).
+            La clave pública se guardará en el sistema y la <strong>privada se descargará como archivo</strong>.
+          </p>
+          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+            <p className="text-xs text-amber-800">
+              Guardá tu clave privada en un lugar seguro. Si la perdés, <strong>no podrás firmar certificados</strong> y deberás generar un nuevo par de claves.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {privateKeyExported && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3">
+          <Download className="w-5 h-5 text-emerald-600" />
+          <p className="text-sm text-emerald-800">Se descargó tu clave privada. Conservala en un lugar seguro.</p>
+        </div>
+      )}
+
+      <Button onClick={handleSave} disabled={saving} className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-base font-semibold">
+        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+        {doctor ? "Guardar cambios" : "Crear perfil"}
+      </Button>
+    </div>
+  );
+}

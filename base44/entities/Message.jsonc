@@ -1,0 +1,51 @@
+{
+  "name": "Message",
+  "type": "object",
+  "properties": {
+    "conversation_id": {
+      "type": "string",
+      "description": "ID \u00fanico de la conversaci\u00f3n (combinaci\u00f3n de patient_id + dispensary_id)"
+    },
+    "sender_id": {
+      "type": "string",
+      "description": "Email del remitente"
+    },
+    "sender_name": {
+      "type": "string",
+      "description": "Nombre del remitente"
+    },
+    "sender_type": {
+      "type": "string",
+      "enum": [
+        "paciente",
+        "dispensario"
+      ],
+      "description": "Tipo de remitente"
+    },
+    "content": {
+      "type": "string",
+      "description": "Contenido del mensaje"
+    },
+    "patient_id": {
+      "type": "string"
+    },
+    "dispensary_id": {
+      "type": "string"
+    },
+    "dispensary_name": {
+      "type": "string"
+    },
+    "patient_name": {
+      "type": "string"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "conversation_id",
+    "sender_id",
+    "content"
+  ]
+}

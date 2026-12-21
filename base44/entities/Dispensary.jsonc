@@ -1,0 +1,100 @@
+{
+  "name": "Dispensary",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre del dispensario/ONG/cultivador"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "cultivador",
+        "ong",
+        "dispensario"
+      ],
+      "description": "Tipo de establecimiento"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descripci\u00f3n del lugar"
+    },
+    "address": {
+      "type": "string",
+      "description": "Direcci\u00f3n"
+    },
+    "province": {
+      "type": "string",
+      "description": "Provincia"
+    },
+    "city": {
+      "type": "string",
+      "description": "Ciudad"
+    },
+    "lat": {
+      "type": "number",
+      "description": "Latitud (coordenada GPS)"
+    },
+    "lng": {
+      "type": "number",
+      "description": "Longitud (coordenada GPS)"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Tel\u00e9fono"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email de contacto"
+    },
+    "logo_url": {
+      "type": "string",
+      "description": "URL del logo"
+    },
+    "cover_url": {
+      "type": "string",
+      "description": "URL de imagen de portada"
+    },
+    "products_available": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "flores",
+          "aceite",
+          "comestibles"
+        ]
+      },
+      "description": "Tipos de productos disponibles"
+    },
+    "is_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si el dispensario est\u00e1 habilitado"
+    },
+    "average_rating": {
+      "type": "number",
+      "default": 0,
+      "description": "Puntuaci\u00f3n promedio"
+    },
+    "total_reviews": {
+      "type": "number",
+      "default": 0,
+      "description": "Total de rese\u00f1as"
+    },
+    "positive_reviews": {
+      "type": "number",
+      "default": 0,
+      "description": "Rese\u00f1as positivas"
+    },
+    "negative_reviews": {
+      "type": "number",
+      "default": 0,
+      "description": "Rese\u00f1as negativas"
+    }
+  },
+  "required": [
+    "name",
+    "type"
+  ]
+}

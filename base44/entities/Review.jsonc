@@ -1,0 +1,39 @@
+{
+  "name": "Review",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID del paciente"
+    },
+    "dispensary_id": {
+      "type": "string",
+      "description": "ID del dispensario"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "positiva",
+        "negativa"
+      ],
+      "description": "Tipo de rese\u00f1a"
+    },
+    "comment": {
+      "type": "string",
+      "description": "Comentario de la rese\u00f1a"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nombre del paciente"
+    },
+    "dispensary_name": {
+      "type": "string",
+      "description": "Nombre del dispensario"
+    }
+  },
+  "required": [
+    "patient_id",
+    "dispensary_id",
+    "type"
+  ]
+}

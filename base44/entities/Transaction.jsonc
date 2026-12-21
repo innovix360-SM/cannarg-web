@@ -1,0 +1,57 @@
+{
+  "name": "Transaction",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID del paciente"
+    },
+    "dispensary_id": {
+      "type": "string",
+      "description": "ID del dispensario"
+    },
+    "dispensary_name": {
+      "type": "string",
+      "description": "Nombre del dispensario"
+    },
+    "product_type": {
+      "type": "string",
+      "enum": [
+        "flores",
+        "aceite",
+        "comestibles"
+      ],
+      "description": "Tipo de producto"
+    },
+    "product_name": {
+      "type": "string",
+      "description": "Nombre del producto"
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Cantidad"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidad (gramos, ml, unidades)"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Monto de la transacci\u00f3n"
+    },
+    "points_earned": {
+      "type": "number",
+      "default": 1,
+      "description": "Puntos ganados"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notas adicionales"
+    }
+  },
+  "required": [
+    "patient_id",
+    "dispensary_id",
+    "product_type"
+  ]
+}

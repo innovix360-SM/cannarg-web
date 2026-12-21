@@ -1,0 +1,40 @@
+{
+  "name": "Reward",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID del paciente"
+    },
+    "dispensary_id": {
+      "type": "string",
+      "description": "ID del dispensario"
+    },
+    "dispensary_name": {
+      "type": "string",
+      "description": "Nombre del dispensario"
+    },
+    "points_redeemed": {
+      "type": "number",
+      "description": "Puntos canjeados"
+    },
+    "discount_description": {
+      "type": "string",
+      "description": "Descripci\u00f3n del descuento obtenido"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "canjeado",
+        "vencido"
+      ],
+      "default": "pendiente",
+      "description": "Estado del canje"
+    }
+  },
+  "required": [
+    "patient_id",
+    "points_redeemed"
+  ]
+}

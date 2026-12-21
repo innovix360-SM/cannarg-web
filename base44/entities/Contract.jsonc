@@ -1,0 +1,75 @@
+{
+  "name": "Contract",
+  "type": "object",
+  "properties": {
+    "contract_type": {
+      "type": "string",
+      "enum": [
+        "doctor_ong",
+        "patient_ong"
+      ],
+      "description": "Tipo de contrato: vinculaci\u00f3n m\u00e9dico-ONG o adhesi\u00f3n paciente-ONG"
+    },
+    "party_id": {
+      "type": "string",
+      "description": "ID del m\u00e9dico o del paciente que firma"
+    },
+    "party_name": {
+      "type": "string",
+      "description": "Nombre de quien firma"
+    },
+    "party_email": {
+      "type": "string",
+      "description": "Email de quien firma"
+    },
+    "ong_id": {
+      "type": "string",
+      "description": "ID del dispensario/ONG con el que se firma"
+    },
+    "ong_name": {
+      "type": "string",
+      "description": "Nombre de la ONG"
+    },
+    "contract_text": {
+      "type": "string",
+      "description": "Texto completo del contrato generado"
+    },
+    "document_hash": {
+      "type": "string",
+      "description": "SHA-256 del texto del contrato"
+    },
+    "signature": {
+      "type": "string",
+      "description": "Firma ECDSA del hash del contrato (base64)"
+    },
+    "public_key": {
+      "type": "string",
+      "description": "Clave p\u00fablica JWK (ECDSA P-256) de quien firma"
+    },
+    "server_signature": {
+      "type": "string",
+      "description": "HMAC generado por el Cloudflare Worker"
+    },
+    "solana_tx_id": {
+      "type": "string",
+      "description": "ID de transacci\u00f3n en Solana donde se ancl\u00f3 el hash"
+    },
+    "signed_at": {
+      "type": "string",
+      "description": "Fecha y hora de la firma (ISO)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "signed"
+      ],
+      "default": "signed",
+      "description": "Estado del contrato"
+    }
+  },
+  "required": [
+    "contract_type",
+    "party_id",
+    "ong_id"
+  ]
+}

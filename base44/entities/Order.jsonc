@@ -1,0 +1,75 @@
+{
+  "name": "Order",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID del paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nombre del paciente"
+    },
+    "patient_email": {
+      "type": "string",
+      "description": "Email del paciente"
+    },
+    "dispensary_id": {
+      "type": "string",
+      "description": "ID del dispensario"
+    },
+    "dispensary_name": {
+      "type": "string",
+      "description": "Nombre del dispensario"
+    },
+    "product_type": {
+      "type": "string",
+      "enum": [
+        "flores",
+        "aceite",
+        "comestibles"
+      ],
+      "description": "Tipo de producto"
+    },
+    "product_name": {
+      "type": "string",
+      "description": "Nombre del producto"
+    },
+    "quantity": {
+      "type": "number",
+      "description": "Cantidad solicitada"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidad (gramos, ml, unidades)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notas adicionales del paciente"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "aceptado",
+        "rechazado",
+        "completado"
+      ],
+      "default": "pendiente",
+      "description": "Estado del pedido"
+    },
+    "rejection_reason": {
+      "type": "string",
+      "description": "Motivo de rechazo"
+    },
+    "dispensary_user_email": {
+      "type": "string",
+      "description": "Email del usuario dispensario"
+    }
+  },
+  "required": [
+    "patient_id",
+    "dispensary_id",
+    "product_type"
+  ]
+}

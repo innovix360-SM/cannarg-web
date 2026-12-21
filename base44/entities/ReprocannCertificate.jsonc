@@ -1,0 +1,55 @@
+{
+  "name": "ReprocannCertificate",
+  "type": "object",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "description": "ID de la solicitud asociada"
+    },
+    "patient_id": {
+      "type": "string",
+      "description": "ID del paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nombre del paciente"
+    },
+    "doctor_id": {
+      "type": "string",
+      "description": "ID del m\u00e9dico"
+    },
+    "doctor_name": {
+      "type": "string",
+      "description": "Nombre del m\u00e9dico"
+    },
+    "certificate_url": {
+      "type": "string",
+      "description": "URL del PDF del certificado"
+    },
+    "document_hash": {
+      "type": "string",
+      "description": "SHA-256 del archivo del certificado"
+    },
+    "doctor_signature": {
+      "type": "string",
+      "description": "Firma ECDSA del m\u00e9dico sobre el hash (base64)"
+    },
+    "server_signature": {
+      "type": "string",
+      "description": "HMAC generado por el Cloudflare Worker"
+    },
+    "solana_tx_id": {
+      "type": "string",
+      "description": "ID de transacci\u00f3n en Solana donde se ancl\u00f3 el hash"
+    },
+    "issued_at": {
+      "type": "string",
+      "description": "Fecha y hora de emisi\u00f3n (ISO)"
+    }
+  },
+  "required": [
+    "request_id",
+    "patient_id",
+    "doctor_id"
+  ]
+}

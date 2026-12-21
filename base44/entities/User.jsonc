@@ -1,0 +1,27 @@
+{
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "The role of the user in the app",
+      "enum": [
+        "admin",
+        "user",
+        "doctor"
+      ]
+    },
+    "profile_type": {
+      "type": "string",
+      "description": "Tipo de perfil elegido por el usuario: paciente, ong o medico",
+      "enum": [
+        "paciente",
+        "ong",
+        "medico"
+      ]
+    }
+  },
+  "required": [
+    "role"
+  ],
+  "name": "User",
+  "type": "object"
+}

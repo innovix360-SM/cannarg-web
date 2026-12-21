@@ -1,0 +1,66 @@
+{
+  "name": "ReprocannRequest",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID del paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nombre del paciente"
+    },
+    "doctor_id": {
+      "type": "string",
+      "description": "ID del m\u00e9dico"
+    },
+    "doctor_name": {
+      "type": "string",
+      "description": "Nombre del m\u00e9dico"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending_payment",
+        "awaiting_review",
+        "in_review",
+        "certificate_issued",
+        "rejected"
+      ],
+      "default": "pending_payment",
+      "description": "Estado de la solicitud"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "ars",
+        "usdt"
+      ],
+      "description": "M\u00e9todo de pago"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Monto abonado al momento de la solicitud"
+    },
+    "payment_proof_url": {
+      "type": "string",
+      "description": "URL del comprobante de pago (foto) o hash de la tx USDT"
+    },
+    "patient_notes": {
+      "type": "string",
+      "description": "Motivo de consulta del paciente"
+    },
+    "doctor_notes": {
+      "type": "string",
+      "description": "Notas internas del m\u00e9dico"
+    },
+    "rejection_reason": {
+      "type": "string",
+      "description": "Motivo de rechazo"
+    }
+  },
+  "required": [
+    "patient_id",
+    "doctor_id"
+  ]
+}

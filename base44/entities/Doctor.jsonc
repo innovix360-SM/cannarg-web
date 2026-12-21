@@ -1,0 +1,77 @@
+{
+  "name": "Doctor",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Nombre completo del m\u00e9dico"
+    },
+    "matricula": {
+      "type": "string",
+      "description": "N\u00famero de matr\u00edcula m\u00e9dica"
+    },
+    "specialty": {
+      "type": "string",
+      "description": "Especialidad m\u00e9dica"
+    },
+    "province": {
+      "type": "string",
+      "description": "Provincia"
+    },
+    "city": {
+      "type": "string",
+      "description": "Ciudad"
+    },
+    "bio": {
+      "type": "string",
+      "description": "Descripci\u00f3n breve del m\u00e9dico"
+    },
+    "photo_url": {
+      "type": "string",
+      "description": "URL de la foto de perfil"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Tel\u00e9fono de contacto"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email del m\u00e9dico"
+    },
+    "consultation_price": {
+      "type": "number",
+      "description": "Precio de la consulta en ARS"
+    },
+    "degree_url": {
+      "type": "string",
+      "description": "Archivo privado del t\u00edtulo de m\u00e9dico"
+    },
+    "specialty_diploma_url": {
+      "type": "string",
+      "description": "Archivo privado del diploma de especialidad en tratamientos con cannabis"
+    },
+    "credentials_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si el administrador valid\u00f3 el t\u00edtulo y el diploma de especialidad"
+    },
+    "is_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Si el m\u00e9dico fue aprobado por el admin"
+    },
+    "public_key": {
+      "type": "string",
+      "description": "Clave p\u00fablica JWK (ECDSA P-256) para verificaci\u00f3n de firma digital"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email del usuario Base44 asociado al m\u00e9dico"
+    }
+  },
+  "required": [
+    "full_name",
+    "matricula",
+    "email"
+  ]
+}
