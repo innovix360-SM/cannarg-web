@@ -11,16 +11,142 @@ import { useNavigate } from "react-router-dom";
 import {
   Loader2, Calendar, Clock, CheckCircle2, FileText, FileBadge2,
   Stethoscope, DollarSign, ChevronRight, ExternalLink,
+  PenLine, Upload, Users, KeyRound, AlertTriangle, ChevronDown, ChevronUp,
 } from "lucide-react";
 import AdmissionStatusBadge from "@/components/reprocann/AdmissionStatusBadge";
-import { truncateHash } from "@/lib/reprocannCrypto";
+import { truncateHash, importPrivateKey, readJsonFile } from "@/lib/reprocannCrypto";
+import { countersignDocument } from "@/lib/contracts";
 
 const TABS = [
   { key: "appointments", label: "Próximas citas", icon: Calendar },
   { key: "in_progress", label: "En curso", icon: Clock },
   { key: "history", label: "Historial", icon: FileText },
   { key: "certificates", label: "Certificados", icon: FileBadge2 },
+  { key: "firmar", label: "Firmar documentos", icon: PenLine },
 ];
+
+// ── Bilateral countersign section ─────────────────────────────────────────────
+function FirmarTab({ doctor }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [privateKey, setPrivateKey] = useState(null);
+  const [signingId, setSigningId] = useState(null);
+  const [expanded, setExpanded] = useState(null);
+
+  const { data: pending = [], isLoading } = useQuery({
+    queryKey: ["pending-bilateral", doctor?.id],
+    queryFn: () => entities.Contract.filter({ type: "consentimiento_bilateral", status: "pending_countersign" }),
+    enabled: !!doctor,
+    refetchInterval: 30000,
+  });
+
+  const handleLoadKey = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const jwk = await readJsonFile(file);
+      await importPrivateKey(jwk);
+      setPrivateKey(jwk);
+      toast({ title: "Clave privada cargada", description: "Podés contrafirmar consentimientos." });
+    } catch {
+      toast({ title: "Archivo inválido", variant: "destructive" });
+    }
+    e.target.value = "";
+  };
+
+  const handleCountersign = async (contract) => {
+    setSigningId(contract.id);
+    try {
+      const patch = await countersignDocument({ contract, doctor, privateKeyJwk: privateKey });
+      await entities.Contract.update(contract.id, patch);
+      qc.invalidateQueries({ queryKey: ["pending-bilateral"] });
+      toast({ title: "Consentimiento contrafirmado", description: `Paciente: ${contract.party_name}` });
+    } catch (err) {
+      toast({ title: "Error al firmar", description: err.message, variant: "destructive" });
+    } finally {
+      setSigningId(null);
+    }
+  };
+
+  if (isLoading) return <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-stone-400" /></div>;
+
+  return (
+    <div className="space-y-5">
+      {/* Key loader */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <KeyRound className="w-5 h-5 text-stone-500" />
+          <h2 className="text-sm font-semibold text-stone-700">Tu clave privada de firma</h2>
+          {privateKey && (
+            <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Clave cargada ✓
+            </span>
+          )}
+        </div>
+        {!privateKey ? (
+          <label className="flex items-center gap-2 cursor-pointer w-fit">
+            <div className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white text-sm font-medium rounded-xl transition-colors">
+              <Upload className="w-4 h-4" />
+              Cargar clave privada
+            </div>
+            <input type="file" accept=".json" onChange={handleLoadKey} className="hidden" />
+          </label>
+        ) : (
+          <p className="text-sm text-emerald-700">Clave activa en esta sesión. Podés contrafirmar consentimientos de pacientes.</p>
+        )}
+      </div>
+
+      {/* Pending list */}
+      <h3 className="text-sm font-semibold text-stone-700">
+        Consentimientos pendientes de contrafirma
+        {pending.length > 0 && (
+          <span className="ml-2 inline-flex items-center justify-center w-5 h-5 rounded-full bg-violet-600 text-white text-xs font-bold">{pending.length}</span>
+        )}
+      </h3>
+
+      {pending.length === 0 ? (
+        <div className="text-center py-10 text-stone-400 text-sm">No hay consentimientos pendientes de firma</div>
+      ) : (
+        <div className="space-y-3">
+          {pending.map((c) => (
+            <div key={c.id} className="bg-white rounded-2xl border border-violet-200 overflow-hidden">
+              <div className="p-4 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5 text-violet-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-stone-900 truncate">{c.party_name}</p>
+                  <p className="text-xs text-stone-500 font-mono">{truncateHash(c.document_hash, 12, 8)}</p>
+                  <p className="text-xs text-stone-400">{new Date(c.signed_at).toLocaleDateString("es-AR", { dateStyle: "long" })}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button onClick={() => setExpanded(expanded === c.id ? null : c.id)} className="p-2 rounded-lg hover:bg-stone-100 transition-colors">
+                    {expanded === c.id ? <ChevronUp className="w-4 h-4 text-stone-400" /> : <ChevronDown className="w-4 h-4 text-stone-400" />}
+                  </button>
+                  <Button
+                    size="sm"
+                    onClick={() => handleCountersign(c)}
+                    disabled={!privateKey || signingId === c.id}
+                    className="bg-violet-600 hover:bg-violet-700 text-white"
+                  >
+                    {signingId === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : "Firmar"}
+                  </Button>
+                </div>
+              </div>
+              {expanded === c.id && (
+                <div className="border-t border-stone-100 px-4 pb-4">
+                  <pre className="text-xs text-stone-600 whitespace-pre-wrap font-sans leading-relaxed bg-stone-50 rounded-xl p-3 max-h-56 overflow-y-auto mt-3">
+                    {c.document_text}
+                  </pre>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function DoctorDashboard() {
   const { toast } = useToast();
@@ -163,6 +289,7 @@ export default function DoctorDashboard() {
           const count = t.key === "appointments" ? upcomingAppointments.length
             : t.key === "in_progress" ? inProgress.length
             : t.key === "history" ? history.length
+            : t.key === "firmar" ? "→"
             : certificates.length;
           return (
             <button
@@ -212,6 +339,9 @@ export default function DoctorDashboard() {
       )}
       {activeTab === "certificates" && (
         <CertificateList items={certificates} loading={loadingCerts} />
+      )}
+      {activeTab === "firmar" && (
+        <FirmarTab doctor={doctor} />
       )}
     </div>
   );

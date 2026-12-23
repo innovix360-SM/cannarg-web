@@ -22,6 +22,7 @@ import {
   Stethoscope,
   FileBadge2,
   FileSignature,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -47,7 +48,7 @@ const DOCTOR_BOTTOM_TABS = [
 const BOTTOM_TABS = [
   { name: "Inicio", page: "Home", icon: Home },
   { name: "Dispensarios", page: "Dispensaries", icon: Store },
-  { name: "Mensajes", page: "Chat", icon: MessageCircle },
+  { name: "Documentos", page: "PatientDocumentos", icon: FileText },
   { name: "Perfil", page: "Profile", icon: User },
 ];
 
@@ -59,6 +60,7 @@ const NAV_ITEMS = [
   { name: "Mis Pedidos", page: "MyOrders", icon: ShoppingCart },
   { name: "Transacciones", page: "Transactions", icon: Receipt },
   { name: "Recompensas", page: "Rewards", icon: Gift },
+  { name: "Mis Documentos", page: "PatientDocumentos", icon: FileText },
   { name: "Mi Perfil", page: "Profile", icon: User },
   { name: "Pedidos (Disp.)", page: "DispensaryOrders", icon: ClipboardList },
 ];

@@ -50,6 +50,7 @@ export default function Onboarding() {
     reprocann_credential: "", reprocann_number: "",
     mendocann_number: "", mendocann_credential: "",
     programa: programa || "libre",
+    ong_domicilio: "",
     membership_tier: "",
   });
 
@@ -308,6 +309,15 @@ export default function Onboarding() {
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-sm font-medium text-stone-700">Ciudad</label>
                 <Input value={patientForm.city} onChange={(e) => setPatientForm({ ...patientForm, city: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Domicilio fijo de la ONG (donde se cultivará)</label>
+                <Input
+                  value={patientForm.ong_domicilio}
+                  onChange={(e) => setPatientForm({ ...patientForm, ong_domicilio: e.target.value })}
+                  className="rounded-xl"
+                  placeholder="Ej: Av. San Martín 1234, Godoy Cruz, Mendoza"
+                />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-sm font-medium text-stone-700">Condición médica</label>

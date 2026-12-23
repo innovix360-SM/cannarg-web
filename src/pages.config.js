@@ -24,6 +24,7 @@ import MyCertificates from './pages/MyCertificates';
 import MyOrders from './pages/MyOrders';
 import MyRequests from './pages/MyRequests';
 import Onboarding from './pages/Onboarding';
+import PatientDocumentos from './pages/PatientDocumentos';
 import Profile from './pages/Profile';
 import RequestReprocann from './pages/RequestReprocann';
 import Rewards from './pages/Rewards';
@@ -53,6 +54,7 @@ export const PAGES = {
     "MyOrders": MyOrders,
     "MyRequests": MyRequests,
     "Onboarding": Onboarding,
+    "PatientDocumentos": PatientDocumentos,
     "Profile": Profile,
     "RequestReprocann": RequestReprocann,
     "Rewards": Rewards,

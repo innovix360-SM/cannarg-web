@@ -37,6 +37,7 @@ export default function Profile() {
     date_of_birth: "",
     medical_condition: "",
     profile_photo: "",
+    ong_domicilio: "",
   });
 
   useEffect(() => {
@@ -145,6 +146,15 @@ export default function Profile() {
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-stone-700">Ciudad</label>
             <Input value={form.city} onChange={(e) => updateField("city", e.target.value)} className="rounded-xl" />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <label className="text-sm font-medium text-stone-700">Domicilio fijo de la ONG (donde se cultivará)</label>
+            <Input
+              value={form.ong_domicilio}
+              onChange={(e) => updateField("ong_domicilio", e.target.value)}
+              className="rounded-xl"
+              placeholder="Ej: Av. San Martín 1234, Godoy Cruz, Mendoza"
+            />
           </div>
         </div>
 
