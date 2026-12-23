@@ -1,6 +1,7 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+
+import { entities } from "@/api/entities";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle, Loader2, Users, Stethoscope, Building2, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -62,11 +63,11 @@ function ApprovalSection({ section }) {
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: [section.queryKey],
-    queryFn: () => base44.entities[section.entity].filter(section.query, "-created_date"),
+    queryFn: () => entities[section.entity].filter(section.query, "-created_date"),
   });
 
   const approve = useMutation({
-    mutationFn: (id) => base44.entities[section.entity].update(id, { [section.flag]: true }),
+    mutationFn: (id) => entities[section.entity].update(id, { [section.flag]: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [section.queryKey] });
       toast.success("Alta aprobada");
@@ -74,7 +75,7 @@ function ApprovalSection({ section }) {
   });
 
   const reject = useMutation({
-    mutationFn: (id) => base44.entities[section.entity].delete(id),
+    mutationFn: (id) => entities[section.entity].delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [section.queryKey] });
       toast.success("Alta rechazada");
@@ -82,7 +83,7 @@ function ApprovalSection({ section }) {
   });
 
   const approveAll = useMutation({
-    mutationFn: () => base44.entities[section.entity].updateMany(section.query, { $set: { [section.flag]: true } }),
+    mutationFn: () => entities[section.entity].updateMany(section.query, { $set: { [section.flag]: true } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [section.queryKey] });
       toast.success("Todas las altas aprobadas");

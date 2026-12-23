@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { uploadFile } from "@/lib/uploadFile";
+
 import { Upload, Loader2, FileText, AlertCircle } from "lucide-react";
 import DocumentLink from "./DocumentLink";
 
@@ -27,7 +28,7 @@ export default function CredentialUpload({ label, fileUri, onUpload }) {
 
     setUploading(true);
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { file_uri } = await uploadFile(file);
       onUpload(file_uri);
     } catch {
       setError("No se pudo subir el archivo. Intentá nuevamente.");

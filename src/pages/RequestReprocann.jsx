@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { uploadFile } from "@/lib/uploadFile";
+import { auth } from "@/api/authClient";
+
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { entities } from "@/api/entities";
@@ -26,7 +28,7 @@ export default function RequestReprocann() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       setUser(u);
       const patients = await entities.Patient.filter({ email: u.email });
       if (patients[0]) setPatient(patients[0]);
@@ -54,7 +56,7 @@ export default function RequestReprocann() {
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      const { file_url } = await uploadFile(file);
       setPaymentProofUrl(file_url);
       toast({ title: "Comprobante subido", variant: "success" });
     } catch (err) {

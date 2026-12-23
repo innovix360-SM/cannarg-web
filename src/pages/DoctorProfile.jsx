@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { uploadFile } from "@/lib/uploadFile";
+import { auth } from "@/api/authClient";
+
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
@@ -43,7 +45,7 @@ export default function DoctorProfile() {
   });
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       setUser(u);
       const docs = await entities.Doctor.filter({ user_email: u.email });
       if (docs[0]) {
@@ -73,7 +75,7 @@ export default function DoctorProfile() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      const { file_url } = await uploadFile(file);
       setForm((f) => ({ ...f, photo_url: file_url }));
     } catch {
       toast({ title: "Error al subir la foto", variant: "destructive" });

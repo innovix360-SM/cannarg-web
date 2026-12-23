@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { getSignedUrl } from "@/lib/uploadFile";
+
 import { ExternalLink, Loader2 } from "lucide-react";
 
 // Abre un archivo privado generando una URL firmada temporal.
@@ -9,7 +10,7 @@ export default function DocumentLink({ fileUri, label = "Ver documento", classNa
   const handleOpen = async () => {
     setOpening(true);
     try {
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri });
+      const { signed_url } = await getSignedUrl(fileUri);
       window.open(signed_url, "_blank", "noopener");
     } finally {
       setOpening(false);

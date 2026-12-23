@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { uploadFile } from "@/lib/uploadFile";
+import { auth } from "@/api/authClient";
+
 import { useSearchParams } from "react-router-dom";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
@@ -39,7 +41,7 @@ export default function CertificateUpload() {
       setLoading(false);
       return;
     }
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       setUser(u);
       const docs = await entities.Doctor.filter({ user_email: u.email });
       if (!docs[0]) {
@@ -68,7 +70,7 @@ export default function CertificateUpload() {
     try {
       // 1. Subir PDF
       setPhase("uploading");
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file: certificateFile });
+      const { file_url } = await uploadFile(certificateFile);
 
       // 2. Hash
       setPhase("hashing");

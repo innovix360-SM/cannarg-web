@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { auth } from "@/api/authClient";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
@@ -15,7 +16,7 @@ export default function AdminPanel() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    base44.auth.me()
+    auth.me()
       .then((u) => { setUser(u); })
       .catch(() => {})
       .finally(() => setLoadingUser(false));

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
-import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, CreditCard, ExternalLink, FileText, LogIn } from "lucide-react";
+import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, CreditCard, ExternalLink, FileText, LogIn, Shield, FileCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,10 +18,20 @@ const PROVINCES = [
   "San Luis", "Catamarca", "La Rioja", "La Pampa", "Santa Cruz", "Tierra del Fuego"
 ];
 
+// programa: 'reprocann' | 'mendocann' | 'libre' | null
+const PROGRAMA_LABEL = {
+  reprocann: "REPROCANN",
+  mendocann: "MENDOCANN · Res. 151/2026",
+  libre: "Sin programa",
+};
+
 export default function Onboarding() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const programa = searchParams.get("programa"); // 'reprocann' | 'mendocann' | 'libre' | null
   const { user } = useAuth();
-  const [step, setStep] = useState("choose"); // "choose" | "patient" | "ong"
+  // If programa is set, skip the choose step and go directly to patient form
+  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "ong"
   const [saving, setSaving] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -34,8 +44,12 @@ export default function Onboarding() {
 
   const [patientForm, setPatientForm] = useState({
     full_name: "", dni_number: "", phone: "", email: "",
-    province: "", city: "", date_of_birth: "", medical_condition: "",
-    dni_front_photo: "", dni_back_photo: "", reprocann_credential: "", reprocann_number: "",
+    province: programa === "mendocann" ? "Mendoza" : "", city: "",
+    date_of_birth: "", medical_condition: "",
+    dni_front_photo: "", dni_back_photo: "",
+    reprocann_credential: "", reprocann_number: "",
+    mendocann_number: "", mendocann_credential: "",
+    programa: programa || "libre",
     membership_tier: "",
   });
 
@@ -192,18 +206,39 @@ export default function Onboarding() {
   }
 
   if (step === "patient") {
+    const isMendocann = programa === "mendocann";
+    const isReprocann = programa === "reprocann";
+    const isLibre = !programa || programa === "libre";
+
     return (
       <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 py-10 px-4">
         <div className="w-full max-w-2xl mx-auto">
-          <button onClick={() => setStep("choose")} className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1">
+          <button
+            onClick={() => programa ? navigate(createPageUrl("Home")) : setStep("choose")}
+            className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1"
+          >
             ← Volver
           </button>
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-11 h-11 bg-emerald-50 rounded-xl flex items-center justify-center">
-              <User className="w-5 h-5 text-emerald-600" />
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${
+              isMendocann ? "bg-violet-50" : isReprocann ? "bg-amber-50" : "bg-emerald-50"
+            }`}>
+              {isMendocann
+                ? <FileCheck className="w-5 h-5 text-violet-600" />
+                : isReprocann
+                  ? <Shield className="w-5 h-5 text-amber-600" />
+                  : <User className="w-5 h-5 text-emerald-600" />
+              }
             </div>
             <div>
               <h1 className="text-2xl font-bold text-stone-900">Perfil de Paciente</h1>
+              {programa && (
+                <p className={`text-sm font-medium mt-0.5 ${
+                  isMendocann ? "text-violet-600" : isReprocann ? "text-amber-600" : "text-stone-500"
+                }`}>
+                  {PROGRAMA_LABEL[programa]}
+                </p>
+              )}
               <p className="text-stone-500 text-sm">Completá tus datos para comenzar</p>
             </div>
           </div>
@@ -226,16 +261,49 @@ export default function Onboarding() {
                 <label className="text-sm font-medium text-stone-700">Teléfono</label>
                 <Input value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="rounded-xl" />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-stone-700">N° REPROCANN</label>
-                <Input value={patientForm.reprocann_number} onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })} className="rounded-xl" placeholder="REP-2024-XXXXX" />
-              </div>
+              {/* Program-specific credential field */}
+              {isMendocann ? (
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-violet-700">N° MENDOCANN *</label>
+                  <Input
+                    value={patientForm.mendocann_number}
+                    onChange={(e) => setPatientForm({ ...patientForm, mendocann_number: e.target.value })}
+                    className="rounded-xl border-violet-200"
+                    placeholder="MEN-2026-XXXXX"
+                  />
+                </div>
+              ) : isReprocann ? (
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-amber-700">N° REPROCANN *</label>
+                  <Input
+                    value={patientForm.reprocann_number}
+                    onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })}
+                    className="rounded-xl border-amber-200"
+                    placeholder="REP-2024-XXXXX"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-stone-700">N° REPROCANN (opcional)</label>
+                  <Input
+                    value={patientForm.reprocann_number}
+                    onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })}
+                    className="rounded-xl"
+                    placeholder="Si lo tenés, ingresalo"
+                  />
+                </div>
+              )}
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-stone-700">Provincia</label>
-                <Select value={patientForm.province} onValueChange={(v) => setPatientForm({ ...patientForm, province: v })}>
+                <Select
+                  value={patientForm.province}
+                  onValueChange={(v) => setPatientForm({ ...patientForm, province: v })}
+                  disabled={isMendocann}
+                >
                   <SelectTrigger className="rounded-xl"><SelectValue placeholder="Seleccioná" /></SelectTrigger>
                   <SelectContent>{PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                 </Select>
+                {isMendocann && <p className="text-xs text-violet-500 mt-1">Programa exclusivo para Mendoza</p>}
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-sm font-medium text-stone-700">Ciudad</label>
@@ -361,7 +429,30 @@ export default function Onboarding() {
                 <DocumentUpload label="DNI - Frente" currentUrl={patientForm.dni_front_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_front_photo: url })} />
                 <DocumentUpload label="DNI - Dorso" currentUrl={patientForm.dni_back_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_back_photo: url })} />
               </div>
-              <DocumentUpload label="Credencial REPROCANN" currentUrl={patientForm.reprocann_credential} onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })} />
+              {isMendocann ? (
+                <>
+                  <DocumentUpload
+                    label="Credencial MENDOCANN (Res. 151/2026)"
+                    currentUrl={patientForm.mendocann_credential}
+                    onUpload={(url) => setPatientForm({ ...patientForm, mendocann_credential: url })}
+                  />
+                  <div className="bg-violet-50 rounded-xl p-3 text-xs text-violet-700 border border-violet-200">
+                    Programa MENDOCANN: ONG hasta 150 pacientes / 9 plantas c/u. Inscripción 300 UT. Plataforma Mendoza por Mí.
+                  </div>
+                </>
+              ) : isReprocann ? (
+                <DocumentUpload
+                  label="Credencial REPROCANN"
+                  currentUrl={patientForm.reprocann_credential}
+                  onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })}
+                />
+              ) : (
+                <DocumentUpload
+                  label="Credencial REPROCANN (opcional)"
+                  currentUrl={patientForm.reprocann_credential}
+                  onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })}
+                />
+              )}
             </div>
 
             <Button

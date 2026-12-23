@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
 import { auth } from "@/api/authClient";
@@ -40,7 +40,7 @@ export default function Profile() {
   });
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       setUser(u);
       const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) {

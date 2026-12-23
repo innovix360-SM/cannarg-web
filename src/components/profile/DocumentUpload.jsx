@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { uploadFile } from "@/lib/uploadFile";
+
 import { Upload, Check, Loader2, Image } from "lucide-react";
 
 export default function DocumentUpload({ label, currentUrl, onUpload }) {
@@ -9,7 +10,7 @@ export default function DocumentUpload({ label, currentUrl, onUpload }) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const { file_url } = await uploadFile(file);
     onUpload(file_url);
     setUploading(false);
   };

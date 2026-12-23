@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { auth } from "@/api/authClient";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
@@ -32,7 +33,7 @@ export default function DispensaryOrders() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       const list = await entities.Dispensary.filter({ email: u.email });
       if (list.length > 0) setDispensary(list[0]);
     }).catch(() => {});

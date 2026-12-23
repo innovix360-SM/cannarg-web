@@ -4,40 +4,58 @@ import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Store, Receipt, Gift, User, Star, TrendingUp, Leaf } from "lucide-react";
+import { resolveProfileRoute } from "@/lib/profileRouting";
+import {
+  User, Stethoscope, ArrowRight, LogIn, ChevronRight,
+  Leaf, Shield, FileCheck, Store, Receipt, Gift, Star, TrendingUp,
+} from "lucide-react";
 import StatsCard from "../components/home/StatsCard";
 import QuickAction from "../components/home/QuickAction";
 import DispensaryCard from "../components/dispensary/DispensaryCard";
 
-export default function Home() {
-  const [patient, setPatient] = useState(null);
-  const { user } = useAuth();
+// ── Gran Espíritu Sun + Mountain SVG ─────────────────────────────────────────
+function GESunLogo({ className }) {
+  return (
+    <svg viewBox="0 10 200 102" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="rayG" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#9a7020" />
+          <stop offset="100%" stopColor="#e8c547" />
+        </linearGradient>
+        <linearGradient id="domeG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#d4aa30" />
+          <stop offset="100%" stopColor="#8a6018" />
+        </linearGradient>
+      </defs>
+      {/* Rays — 9 sharp spikes from dome center (100, 108) */}
+      {/* θ=-170° */ }<polygon points="11,92 101,101 99,115" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-150° */ }<polygon points="22,63 104,102 97,114" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-130° */ }<polygon points="42,39 105,104 95,113" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-110° */ }<polygon points="69,23 107,106 93,110" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-90°  */ }<polygon points="100,18 107,108 93,108" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-70°  */ }<polygon points="131,23 107,110 93,106" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-50°  */ }<polygon points="158,39 105,113 95,104" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-30°  */ }<polygon points="178,63 104,114 96,102" fill="url(#rayG)" opacity="0.9"/>
+      {/* θ=-10°  */ }<polygon points="189,92 101,115 99,101" fill="url(#rayG)" opacity="0.9"/>
+      {/* Half dome */}
+      <path d="M 35 108 A 65 65 0 0 1 165 108 Z" fill="url(#domeG)" />
+      {/* Mountains */}
+      <path d="M 40 108 L 70 68 L 87 82 L 100 56 L 113 82 L 130 68 L 160 108 Z" fill="#0d3b1a" />
+      {/* Snow highlights */}
+      <path d="M 70 68 L 78 78 L 85 74 L 76 70 Z" fill="white" fillOpacity="0.22" />
+      <path d="M 100 56 L 108 72 L 112 68 L 104 58 Z" fill="white" fillOpacity="0.22" />
+      <path d="M 130 68 L 124 70 L 120 74 L 128 78 Z" fill="white" fillOpacity="0.22" />
+    </svg>
+  );
+}
+
+// ── Patient dashboard (shown when user is a patient) ──────────────────────────
+function PatientDashboard({ patient }) {
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!user?.email) return;
-    Promise.all([
-      entities.Patient.filter({ email: user.email }),
-      entities.Dispensary.filter({ email: user.email }),
-      entities.Doctor.filter({ user_email: user.email }),
-    ]).then(([patients, dispensaries, doctors]) => {
-      if (patients.length === 0 && dispensaries.length === 0 && doctors.length === 0) {
-        navigate(createPageUrl("Onboarding"));
-        return;
-      }
-      if (doctors.length > 0 && patients.length === 0 && dispensaries.length === 0) {
-        navigate(createPageUrl("DoctorDashboard"));
-        return;
-      }
-      if (patients.length > 0) setPatient(patients[0]);
-    }).catch(() => {});
-  }, [user?.email]);
-
   const { data: dispensaries = [] } = useQuery({
     queryKey: ["dispensaries-top"],
     queryFn: () => entities.Dispensary.filter({ is_enabled: true }, "-created_date", 4),
   });
-
   const { data: transactions = [] } = useQuery({
     queryKey: ["my-transactions", patient?.id],
     queryFn: () => patient ? entities.Transaction.filter({ patient_id: patient.id }) : [],
@@ -46,37 +64,35 @@ export default function Home() {
 
   return (
     <div className="space-y-8">
-      {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 rounded-3xl p-8 sm:p-10 text-white">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/4" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4" />
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0a2f17] via-[#0d3b1e] to-[#1a5230] rounded-3xl p-8 sm:p-10 text-white">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full -translate-y-1/2 translate-x-1/4" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-amber-500/5 rounded-full translate-y-1/2 -translate-x-1/4" />
         <div className="relative">
           <div className="flex items-center gap-2 mb-3">
-            <Leaf className="w-5 h-5 text-emerald-200" />
-            <span className="text-emerald-200 text-sm font-medium">CannArgentina</span>
+            <GESunLogo className="w-8 h-auto" />
+            <span className="text-amber-400 text-sm font-semibold tracking-widest uppercase">Gran Espíritu</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold mb-2">
-            Hola, {patient?.full_name || user?.full_name || "Paciente"} 👋
+            Hola, {patient?.full_name || "Paciente"} 👋
           </h1>
-          <p className="text-emerald-100 text-base max-w-lg">
-            Accedé a dispensarios habilitados, acumulá puntos y canjeá recompensas.
+          <p className="text-white/60 text-base max-w-lg">
+            Accedé a dispensarios habilitados, acumulá puntos y gestioná tu tratamiento.
           </p>
           {patient && (
             <div className="mt-6 flex items-center gap-4">
-              <div className="bg-white/15 backdrop-blur-sm rounded-xl px-5 py-3">
-                <p className="text-2xl font-bold">{patient.points || 0}</p>
-                <p className="text-xs text-emerald-200">Puntos</p>
+              <div className="bg-amber-500/15 backdrop-blur-sm rounded-xl px-5 py-3 border border-amber-500/20">
+                <p className="text-2xl font-bold text-amber-300">{patient.points || 0}</p>
+                <p className="text-xs text-white/50">Puntos</p>
               </div>
-              <div className="bg-white/15 backdrop-blur-sm rounded-xl px-5 py-3">
+              <div className="bg-white/10 backdrop-blur-sm rounded-xl px-5 py-3">
                 <p className="text-2xl font-bold">{transactions.length}</p>
-                <p className="text-xs text-emerald-200">Compras</p>
+                <p className="text-xs text-white/50">Compras</p>
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Stats */}
       {patient && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatsCard icon={Star} label="Puntos Acumulados" value={patient.points || 0} color="bg-gradient-to-br from-amber-400 to-orange-500" />
@@ -86,7 +102,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* Quick Actions */}
       <div>
         <h2 className="text-lg font-semibold text-stone-900 mb-4">Acciones Rápidas</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -97,17 +112,218 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Featured Dispensaries */}
       {dispensaries.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold text-stone-900 mb-4">Dispensarios Destacados</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {dispensaries.map((d) => (
-              <DispensaryCard key={d.id} dispensary={d} />
-            ))}
+            {dispensaries.map((d) => <DispensaryCard key={d.id} dispensary={d} />)}
           </div>
         </div>
       )}
     </div>
   );
+}
+
+// ── GE ONG Landing page (public) ──────────────────────────────────────────────
+function GELanding({ navigate }) {
+  const [showPatientOptions, setShowPatientOptions] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[#082518] relative overflow-hidden">
+      {/* Radial glow behind logo */}
+      <div
+        className="absolute inset-x-0 top-0 h-[60vh] pointer-events-none"
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 10%, rgba(197,165,42,0.12) 0%, transparent 70%)" }}
+      />
+      {/* Subtle texture */}
+      <div
+        className="absolute inset-0 opacity-[0.03] pointer-events-none"
+        style={{ backgroundImage: "repeating-linear-gradient(45deg, #c5a52a 0px, #c5a52a 1px, transparent 1px, transparent 20px)" }}
+      />
+
+      {/* Top-right login button */}
+      <div className="relative flex justify-end px-6 pt-6">
+        <button
+          onClick={() => navigate("/login")}
+          className="flex items-center gap-2 text-sm font-medium text-amber-400/70 hover:text-amber-300 transition-colors"
+        >
+          <LogIn className="w-4 h-4" />
+          Ya tengo cuenta
+        </button>
+      </div>
+
+      {/* Main content */}
+      <div className="relative flex flex-col items-center justify-center min-h-[88vh] px-4 pb-10">
+
+        {/* Logo */}
+        <div className="mb-6 flex flex-col items-center select-none">
+          <GESunLogo className="w-44 sm:w-56 h-auto mb-2" />
+          <h1
+            className="text-4xl sm:text-5xl font-bold tracking-[0.15em] uppercase text-center"
+            style={{ fontFamily: "'Georgia', 'Times New Roman', serif", color: "#c9a227" }}
+          >
+            Gran Espíritu
+          </h1>
+          <p
+            className="tracking-[0.5em] text-sm uppercase mt-1.5"
+            style={{ color: "#9a7020" }}
+          >
+            ONG
+          </p>
+        </div>
+
+        {/* Tagline */}
+        <p className="text-white/40 text-center max-w-sm text-sm mb-12 leading-relaxed">
+          Acceso al cannabis medicinal con acompañamiento profesional y cumplimiento normativo.
+        </p>
+
+        {/* Entry options */}
+        {!showPatientOptions ? (
+          <div className="grid sm:grid-cols-2 gap-5 w-full max-w-lg">
+            {/* Pacientes */}
+            <button
+              onClick={() => setShowPatientOptions(true)}
+              className="group relative bg-white/[0.04] hover:bg-white/[0.08] border border-amber-500/20 hover:border-amber-500/50 rounded-2xl p-7 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-amber-900/20"
+            >
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4 group-hover:bg-amber-500/20 transition-colors">
+                <User className="w-6 h-6 text-amber-400" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-1.5">Soy Paciente</h2>
+              <p className="text-sm text-white/40 leading-relaxed">Registrate y accedé al tratamiento con cannabis medicinal</p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-amber-400">
+                Ver opciones <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </button>
+
+            {/* Médico */}
+            <button
+              onClick={() => navigate(createPageUrl("DoctorProfile"))}
+              className="group relative bg-white/[0.04] hover:bg-white/[0.08] border border-emerald-500/20 hover:border-emerald-500/50 rounded-2xl p-7 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-900/20"
+            >
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mb-4 group-hover:bg-emerald-500/20 transition-colors">
+                <Stethoscope className="w-6 h-6 text-emerald-400" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-1.5">Médico Especialista</h2>
+              <p className="text-sm text-white/40 leading-relaxed">Sumáte a la red y acompañá pacientes en su tratamiento</p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-emerald-400">
+                Registrarme <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </button>
+          </div>
+        ) : (
+          /* Patient sub-options */
+          <div className="w-full max-w-lg">
+            <button
+              onClick={() => setShowPatientOptions(false)}
+              className="text-sm text-white/40 hover:text-white/70 mb-6 flex items-center gap-1.5 transition-colors"
+            >
+              ← Volver
+            </button>
+            <p className="text-white/40 text-sm mb-5 text-center">¿Cuál es tu situación actual?</p>
+            <div className="space-y-3">
+
+              {/* Con REPROCANN */}
+              <button
+                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=reprocann")}
+                className="group w-full bg-white/[0.04] hover:bg-white/[0.08] border border-amber-500/20 hover:border-amber-500/40 rounded-xl px-5 py-4 text-left flex items-center gap-4 transition-all duration-200"
+              >
+                <div className="w-11 h-11 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-amber-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-white">Con REPROCANN</p>
+                  <p className="text-xs text-white/40 mt-0.5">Tengo credencial del programa nacional</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-white/25 group-hover:text-amber-400 shrink-0 transition-colors" />
+              </button>
+
+              {/* Con MENDOCANN */}
+              <button
+                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=mendocann")}
+                className="group w-full bg-white/[0.04] hover:bg-white/[0.08] border border-violet-500/20 hover:border-violet-500/40 rounded-xl px-5 py-4 text-left flex items-center gap-4 transition-all duration-200"
+              >
+                <div className="w-11 h-11 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0">
+                  <FileCheck className="w-5 h-5 text-violet-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-white">Con MENDOCANN</p>
+                  <p className="text-xs text-white/40 mt-0.5">Inscripto en el programa provincial de Mendoza · Res. 151/2026</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-white/25 group-hover:text-violet-400 shrink-0 transition-colors" />
+              </button>
+
+              {/* Sin programa */}
+              <button
+                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=libre")}
+                className="group w-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 rounded-xl px-5 py-4 text-left flex items-center gap-4 transition-all duration-200"
+              >
+                <div className="w-11 h-11 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
+                  <Leaf className="w-5 h-5 text-white/50" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-white">Sin programa</p>
+                  <p className="text-xs text-white/40 mt-0.5">Quiero iniciar el trámite o no estoy inscripto aún</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-white/25 group-hover:text-white/60 shrink-0 transition-colors" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <p className="mt-14 text-white/20 text-xs text-center">
+          Ley 27.350 · Cannabis medicinal · Mendoza, Argentina
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Main component ─────────────────────────────────────────────────────────────
+export default function Home() {
+  const { user, isLoadingAuth } = useAuth();
+  const navigate = useNavigate();
+  const [patient, setPatient] = useState(null);
+  const [profileChecked, setProfileChecked] = useState(false);
+
+  useEffect(() => {
+    if (!user?.email) return;
+    resolveProfileRoute(user.email)
+      .then(async (route) => {
+        if (route && route !== createPageUrl("Home")) {
+          navigate(route);
+          return;
+        }
+        // User is a patient or dispensary → load patient data
+        const patients = await entities.Patient.filter({ email: user.email });
+        if (patients.length === 0) {
+          navigate(createPageUrl("Onboarding"));
+        } else {
+          setPatient(patients[0]);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setProfileChecked(true));
+  }, [user?.email]);
+
+  // Global loading
+  if (isLoadingAuth || (user && !profileChecked)) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-[#082518]">
+        <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Not logged in → show GE landing
+  if (!user) {
+    return <GELanding navigate={navigate} />;
+  }
+
+  // Patient dashboard
+  if (patient) {
+    return <PatientDashboard patient={patient} />;
+  }
+
+  return null;
 }

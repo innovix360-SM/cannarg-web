@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { auth } from "@/api/authClient";
+
 import { useQuery } from "@tanstack/react-query";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
@@ -20,7 +21,7 @@ export default function AdmissionRequests() {
   const [activeTab, setActiveTab] = useState("pending_assignment");
 
   useEffect(() => {
-    base44.auth.me().then((u) => {
+    auth.me().then((u) => {
       setUser(u);
       setLoading(false);
     }).catch(() => setLoading(false));

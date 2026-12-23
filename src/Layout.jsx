@@ -83,8 +83,8 @@ export default function Layout({ children, currentPageName }) {
 
   const handleLogout = () => authLogout();
 
-  // En el onboarding no mostramos header ni menús: la selección de perfil es obligatoria
-  if (currentPageName === "Onboarding") {
+  // Sin shell en Onboarding ni en Home cuando no hay sesión (landing GE ONG)
+  if (currentPageName === "Onboarding" || (currentPageName === "Home" && !user)) {
     return (
       <>
         <style>{`

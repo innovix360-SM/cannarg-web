@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { auth } from "@/api/authClient";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
@@ -34,7 +35,7 @@ export default function Rewards() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       const patients = await entities.Patient.filter({ email: u.email });
       if (patients.length > 0) setPatient(patients[0]);
     }).catch(() => {});

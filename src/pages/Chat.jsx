@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { auth } from "@/api/authClient";
+
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
 import { MessageCircle, ArrowLeft } from "lucide-react";
@@ -20,7 +21,7 @@ export default function Chat() {
     const startWithDispensaryId = urlParams.get("dispensary_id");
     const startWithDispensaryName = urlParams.get("dispensary_name");
 
-    base44.auth.me().then(async (u) => {
+    auth.me().then(async (u) => {
       setUser(u);
 
       const [patients, dispensaries] = await Promise.all([
