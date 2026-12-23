@@ -137,7 +137,7 @@ export default function Layout({ children, currentPageName }) {
           </div>
 
           {/* Desktop nav — segundo renglón, debajo del logo */}
-          <nav className="hidden md:flex order-last basis-full items-center gap-1 justify-center flex-wrap pt-1">
+          {!isDoctor && <nav className="hidden md:flex order-last basis-full items-center gap-1 justify-center flex-wrap pt-1">
             {navItems.map(({ name, page, icon: Icon }) => {
               const isActive = currentPageName === page;
               return (
@@ -172,7 +172,7 @@ export default function Layout({ children, currentPageName }) {
                 Contratos
               </Link>
             )}
-          </nav>
+          </nav>}
 
           {/* Right: user info + logout (desktop) / hamburger for extra items (mobile) */}
           <div className="flex items-center gap-2 shrink-0">
