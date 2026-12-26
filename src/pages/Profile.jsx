@@ -3,9 +3,12 @@ import React, { useState, useEffect } from "react";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
 import { auth } from "@/api/authClient";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
 import {
-  User, Shield, Star, Save, Loader2, CheckCircle, AlertCircle, Trash2
+  User, Shield, Star, Save, Loader2, CheckCircle, AlertCircle, Trash2,
+  FileText, Clock, CheckCircle2, ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,6 +56,12 @@ export default function Profile() {
       }
     }).catch(() => {});
   }, []);
+
+  const { data: contracts = [] } = useQuery({
+    queryKey: ["patient-contracts-profile", patient?.id],
+    queryFn: () => entities.Contract.filter({ patient_id: patient.id }),
+    enabled: !!patient?.id,
+  });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -211,6 +220,41 @@ export default function Profile() {
           onUpload={(url) => updateField("reprocann_credential", url)}
         />
       </div>
+
+      {/* Contratos */}
+      {!isNew && (
+        <div className="bg-white rounded-2xl border border-stone-200/60 p-6 sm:p-8 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-4 border-b border-stone-100">
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-emerald-600" />
+              <h2 className="font-semibold text-stone-900">Contratos</h2>
+            </div>
+            <Link
+              to={createPageUrl("PatientDocumentos")}
+              className="flex items-center gap-1 text-xs text-emerald-700 font-medium hover:underline"
+            >
+              Ir a firmar <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          {[
+            { type: "formulario_incorporacion", label: "Formulario de Incorporación" },
+            { type: "cesion_derechos",          label: "Cesión de Derechos de Cultivo" },
+            { type: "consentimiento_bilateral", label: "Consentimiento Bilateral" },
+          ].map(({ type, label }) => {
+            const c = contracts.find((x) => x.type === type);
+            const signed    = c?.status === "signed";
+            const pending   = c?.status === "pending_countersign";
+            return (
+              <div key={type} className="flex items-center justify-between gap-3 py-2 border-b border-stone-50 last:border-0">
+                <span className="text-sm text-stone-700">{label}</span>
+                {signed   && <span className="flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5"><CheckCircle2 className="w-3.5 h-3.5" />Firmado</span>}
+                {pending  && <span className="flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-0.5"><Clock className="w-3.5 h-3.5" />Pendiente firma médica</span>}
+                {!c       && <span className="text-xs font-medium text-stone-400 bg-stone-100 rounded-full px-2.5 py-0.5">Sin firmar</span>}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Save */}
       <div className="flex flex-wrap items-center justify-between gap-3">

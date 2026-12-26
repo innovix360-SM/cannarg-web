@@ -299,7 +299,7 @@ export default function Onboarding() {
                 </div>
               ) : isReprocann ? (
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-amber-700">N° REPROCANN *</label>
+                  <label className="text-sm font-medium text-amber-700">Id de trámite *</label>
                   <Input
                     value={patientForm.reprocann_number}
                     onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })}
@@ -309,7 +309,7 @@ export default function Onboarding() {
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-stone-700">N° REPROCANN (opcional)</label>
+                  <label className="text-sm font-medium text-stone-700">Id de trámite (opcional)</label>
                   <Input
                     value={patientForm.reprocann_number}
                     onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })}
