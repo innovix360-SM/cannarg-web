@@ -3,13 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
-import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck } from "lucide-react";
+import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck, ChevronDown, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DocumentUpload from "../components/profile/DocumentUpload";
 import { resolveProfileRoute, saveProfileType } from "@/lib/profileRouting";
+import { buildFormularioText, buildCesionText, buildConsentimientoBilateralText } from "@/lib/contracts";
 
 const PROVINCES = [
   "Buenos Aires", "CABA", "Córdoba", "Santa Fe", "Mendoza", "Tucumán",
@@ -31,10 +32,12 @@ export default function Onboarding() {
   const programa = searchParams.get("programa"); // 'reprocann' | 'mendocann' | 'libre' | null
   const { user } = useAuth();
   // If programa is set, skip the choose step and go directly to patient form
-  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "ong" | "success"
+  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "contratos" | "ong" | "success"
   const [saving, setSaving] = useState(false);
   const [affiliateNumber, setAffiliateNumber] = useState(null);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [contractsAccepted, setContractsAccepted] = useState({ formulario: false, cesion: false, consentimiento: false });
+  const [contractsExpanded, setContractsExpanded] = useState({ formulario: false, cesion: false, consentimiento: false });
 
   const [patientForm, setPatientForm] = useState({
     full_name: "", dni_number: "", phone: "", email: "",
@@ -79,6 +82,47 @@ export default function Onboarding() {
     try {
       const created = await entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
       await saveProfileType("paciente");
+
+      // Persist the accepted contracts
+      const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: null };
+      const now = new Date().toISOString();
+      const patientData = { ...patientForm, id: created.id };
+      await Promise.all([
+        entities.Contract.create({
+          patient_id: created.id,
+          type: "formulario_incorporacion",
+          party_name: patientForm.full_name,
+          party_email: patientForm.email || user?.email,
+          ong_name: GE_ONG.name,
+          document_text: buildFormularioText({ patient: patientData, ong: GE_ONG }),
+          signed_at: now,
+          signature_storage_path: "onboarding-acceptance",
+          status: "signed",
+        }),
+        entities.Contract.create({
+          patient_id: created.id,
+          type: "cesion_derechos",
+          party_name: patientForm.full_name,
+          party_email: patientForm.email || user?.email,
+          ong_name: GE_ONG.name,
+          document_text: buildCesionText({ patient: patientData, ong: GE_ONG }),
+          signed_at: now,
+          signature_storage_path: "onboarding-acceptance",
+          status: "signed",
+        }),
+        entities.Contract.create({
+          patient_id: created.id,
+          type: "consentimiento_bilateral",
+          party_name: patientForm.full_name,
+          party_email: patientForm.email || user?.email,
+          ong_name: GE_ONG.name,
+          document_text: buildConsentimientoBilateralText({ patient: patientData, ong: GE_ONG }),
+          signed_at: now,
+          signature_storage_path: "onboarding-acceptance",
+          status: "pending_countersign",
+        }),
+      ]);
+
       // El trigger genera el affiliate_number; lo buscamos en el registro creado
       const records = await entities.Patient.filter({ email: patientForm.email || user?.email });
       const num = records[0]?.affiliate_number || created?.affiliate_number || null;
@@ -382,12 +426,139 @@ export default function Onboarding() {
               )}
             </div>
 
+            <p className="text-xs text-stone-400 text-center">
+              A continuación deberás leer y aceptar los contratos de adhesión.
+            </p>
             <Button
-              onClick={handleSavePatient}
-              disabled={saving || !patientForm.full_name || !patientForm.dni_number || !patientForm.membership_tier}
+              onClick={() => setStep("contratos")}
+              disabled={!patientForm.full_name || !patientForm.dni_number}
               className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base gap-2"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              <ArrowRight className="w-4 h-4" />
+              Revisar contratos
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "contratos") {
+    const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: null };
+    const allAccepted = contractsAccepted.formulario && contractsAccepted.cesion && contractsAccepted.consentimiento;
+    const acceptedCount = Object.values(contractsAccepted).filter(Boolean).length;
+
+    const docs = [
+      {
+        key: "formulario",
+        label: "Formulario de Incorporación",
+        text: buildFormularioText({ patient: patientForm, ong: GE_ONG }),
+      },
+      {
+        key: "cesion",
+        label: "Cesión de Derechos de Cultivo",
+        text: buildCesionText({ patient: patientForm, ong: GE_ONG }),
+      },
+      {
+        key: "consentimiento",
+        label: "Consentimiento Informado Bilateral",
+        subtitle: "Res. 1780/2025 Anexo III · requiere contrafirma médica",
+        text: buildConsentimientoBilateralText({ patient: patientForm, ong: GE_ONG }),
+      },
+    ];
+
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 py-10 px-4">
+        <div className="w-full max-w-2xl mx-auto">
+          <button
+            onClick={() => setStep("patient")}
+            className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1"
+          >
+            ← Volver
+          </button>
+
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-11 h-11 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <FileText className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-stone-900">Contratos de Adhesión</h1>
+              <p className="text-stone-500 text-sm">Leé y aceptá cada documento para crear tu cuenta</p>
+            </div>
+          </div>
+
+          <p className="text-xs text-stone-400 mb-6 ml-14">
+            Debés aceptar los 3 documentos. El consentimiento bilateral requerirá también la firma del médico asignado.
+          </p>
+
+          <div className="space-y-4">
+            {docs.map(({ key, label, subtitle, text }) => (
+              <div
+                key={key}
+                className={`bg-white rounded-2xl border-2 transition-colors shadow-sm ${
+                  contractsAccepted[key] ? "border-emerald-300" : "border-stone-200/60"
+                }`}
+              >
+                <button
+                  onClick={() => setContractsExpanded((e) => ({ ...e, [key]: !e[key] }))}
+                  className="w-full flex items-center justify-between p-5 text-left"
+                >
+                  <div>
+                    <p className="font-semibold text-stone-900">{label}</p>
+                    {subtitle && <p className="text-xs text-stone-400 mt-0.5">{subtitle}</p>}
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {contractsAccepted[key] && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
+                    <ChevronDown
+                      className={`w-5 h-5 text-stone-400 transition-transform ${
+                        contractsExpanded[key] ? "rotate-180" : ""
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {contractsExpanded[key] && (
+                  <div className="px-5 pb-5 space-y-4">
+                    <pre className="bg-stone-50 rounded-xl p-4 text-xs text-stone-700 whitespace-pre-wrap font-sans leading-relaxed max-h-72 overflow-y-auto border border-stone-100">
+                      {text}
+                    </pre>
+                    <label className="flex items-center gap-3 cursor-pointer select-none group">
+                      <input
+                        type="checkbox"
+                        checked={contractsAccepted[key]}
+                        onChange={(e) =>
+                          setContractsAccepted((a) => ({ ...a, [key]: e.target.checked }))
+                        }
+                        className="w-5 h-5 accent-emerald-600 cursor-pointer"
+                      />
+                      <span className="text-sm text-stone-700 group-hover:text-stone-900">
+                        Leí y acepto este documento
+                      </span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {!allAccepted && (
+              <p className="text-center text-xs text-stone-400">
+                {acceptedCount === 0
+                  ? "Expandí cada documento, leélo y tildá la casilla de aceptación"
+                  : `${3 - acceptedCount} documento${3 - acceptedCount > 1 ? "s" : ""} restante${3 - acceptedCount > 1 ? "s" : ""}`}
+              </p>
+            )}
+            <Button
+              onClick={handleSavePatient}
+              disabled={saving || !allAccepted}
+              className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base gap-2 disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Check className="w-4 h-4" />
+              )}
               Crear mi cuenta de Paciente
             </Button>
           </div>
