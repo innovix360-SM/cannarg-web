@@ -112,6 +112,25 @@ function PatientDashboard({ patient }) {
         </div>
       </div>
 
+      {/* Tienda Gran Espíritu */}
+      <a
+        href="https://granespirituseeds.store"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-amber-800/90 to-amber-950 p-5 text-white hover:opacity-90 transition-opacity group"
+      >
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+            <Store className="w-6 h-6 text-amber-300" />
+          </div>
+          <div>
+            <p className="font-bold text-base text-amber-200">Tienda Gran Espíritu</p>
+            <p className="text-sm text-amber-400/70 mt-0.5">granespirituseeds.store</p>
+          </div>
+        </div>
+        <ArrowRight className="w-5 h-5 text-amber-400 group-hover:translate-x-1 transition-transform shrink-0" />
+      </a>
+
       {dispensaries.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold text-stone-900 mb-4">Dispensarios Destacados</h2>

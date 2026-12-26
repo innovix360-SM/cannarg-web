@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
-import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, CreditCard, ExternalLink, FileText, LogIn, Shield, FileCheck } from "lucide-react";
+import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,13 +34,6 @@ export default function Onboarding() {
   const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "ong"
   const [saving, setSaving] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(false);
-
-  const MEMBERSHIP_TIERS = [
-    { id: "bronce", label: "Bronce", grams: 10, price: 100000, color: "from-amber-600 to-amber-700", light: "bg-amber-50 border-amber-400 text-amber-700" },
-    { id: "plata", label: "Plata", grams: 20, price: 179900, color: "from-slate-400 to-slate-500", light: "bg-slate-50 border-slate-400 text-slate-700" },
-    { id: "oro", label: "Oro", grams: 40, price: 319900, color: "from-yellow-400 to-yellow-500", light: "bg-yellow-50 border-yellow-400 text-yellow-700" },
-  ];
 
   const [patientForm, setPatientForm] = useState({
     full_name: "", dni_number: "", phone: "", email: "",
@@ -325,113 +318,6 @@ export default function Onboarding() {
               </div>
             </div>
 
-            {/* Membership Tier */}
-            <div className="border-t border-stone-100 pt-5 space-y-3">
-              <p className="text-sm font-semibold text-stone-700">Tipo de afiliación *</p>
-              <div className="grid sm:grid-cols-3 gap-3">
-                {MEMBERSHIP_TIERS.map((tier) => {
-                  const selected = patientForm.membership_tier === tier.id;
-                  return (
-                    <button
-                      key={tier.id}
-                      type="button"
-                      onClick={() => { setPatientForm({ ...patientForm, membership_tier: tier.id }); setTermsAccepted(false); }}
-                      className={`relative text-left rounded-2xl border-2 p-4 transition-all duration-200 ${
-                        selected ? tier.light + " shadow-md scale-[1.02]" : "bg-white border-stone-200 hover:border-stone-300"
-                      }`}
-                    >
-                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${tier.color} flex items-center justify-center mb-3 shadow-sm`}>
-                        <span className="text-white text-lg font-bold">{tier.label[0]}</span>
-                      </div>
-                      <p className="font-bold text-stone-900 text-base">{tier.label}</p>
-                      <p className="text-sm text-stone-500 mt-0.5">{tier.grams} gr / mes</p>
-                      <p className="text-sm font-semibold text-emerald-700 mt-2">
-                        ${tier.price.toLocaleString("es-AR")}
-                      </p>
-                      {selected && (
-                        <div className="absolute top-2 right-2 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center">
-                          <Check className="w-3 h-3 text-white" />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Payment section - shown after tier selection */}
-            {patientForm.membership_tier && (() => {
-              const selectedTier = MEMBERSHIP_TIERS.find(t => t.id === patientForm.membership_tier);
-              // TODO: reemplazar plata/oro con los links reales de MercadoPago
-              const MP_LINKS = {
-                bronce: "https://mpago.la/2BTj8rQ",
-                plata: "https://mpago.la/LINK_PLATA_PENDIENTE",
-                oro: "https://mpago.la/LINK_ORO_PENDIENTE",
-              };
-              return (
-                <div className="border-t border-stone-100 pt-5 space-y-4">
-                  {/* Resumen afiliación */}
-                  <div className={`rounded-2xl border-2 p-4 ${selectedTier.light}`}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider opacity-70">Formulario de afiliación a la ONG</p>
-                        <p className="text-lg font-bold mt-0.5">Plan {selectedTier.label}</p>
-                        <p className="text-sm opacity-80">{selectedTier.grams} gr / mes</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-2xl font-bold">${selectedTier.price.toLocaleString("es-AR")}</p>
-                        <p className="text-xs opacity-70">pago único</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Términos y condiciones */}
-                  <div className="bg-stone-50 rounded-xl border border-stone-200 p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-stone-700">
-                      <FileText className="w-4 h-4 shrink-0" />
-                      <p className="text-sm font-semibold">Términos y Condiciones</p>
-                    </div>
-                    <div className="text-xs text-stone-500 max-h-28 overflow-y-auto leading-relaxed pr-1">
-                      Al afiliarte a CannArgentina, aceptás que el acceso al cannabis medicinal está regulado por la Ley 27.350 y el programa REPROCANN. El uso de los productos es exclusivo para tratamiento médico autorizado. CannArgentina actúa como plataforma intermediaria entre pacientes y organizaciones habilitadas. El pago de la afiliación corresponde al plan seleccionado y no es reembolsable salvo causas de fuerza mayor. Los datos personales son tratados con confidencialidad conforme a la Ley de Protección de Datos Personales N° 25.326. La organización puede verificar la documentación antes de aprobar el acceso a los servicios.
-                    </div>
-                    <label className="flex items-start gap-3 cursor-pointer group">
-                      <div
-                        onClick={() => setTermsAccepted(!termsAccepted)}
-                        className={`mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                          termsAccepted ? "bg-emerald-500 border-emerald-500" : "border-stone-300 bg-white group-hover:border-emerald-400"
-                        }`}
-                      >
-                        {termsAccepted && <Check className="w-3 h-3 text-white" />}
-                      </div>
-                      <span
-                        onClick={() => setTermsAccepted(!termsAccepted)}
-                        className="text-sm text-stone-600 select-none"
-                      >
-                        He leído y acepto los <span className="text-emerald-600 font-medium">términos y condiciones</span> de afiliación a la ONG.
-                      </span>
-                    </label>
-                  </div>
-
-                  {/* Botón de pago MercadoPago */}
-                  <a
-                    href={termsAccepted ? MP_LINKS[patientForm.membership_tier] : undefined}
-                    target={termsAccepted ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    onClick={(e) => { if (!termsAccepted) e.preventDefault(); }}
-                    className={`flex items-center justify-center gap-2.5 w-full h-12 rounded-xl text-base font-semibold transition-all duration-200 ${
-                      termsAccepted
-                        ? "bg-[#009ee3] hover:bg-[#0089c7] text-white shadow-md shadow-blue-500/20 cursor-pointer"
-                        : "bg-stone-100 text-stone-400 cursor-not-allowed"
-                    }`}
-                  >
-                    <CreditCard className="w-5 h-5" />
-                    Pagar con MercadoPago
-                    {termsAccepted && <ExternalLink className="w-4 h-4 opacity-70" />}
-                  </a>
-                  <p className="text-xs text-center text-stone-400">Serás redirigido a MercadoPago para completar el pago de forma segura.</p>
-                </div>
-              );
-            })()}
 
             <div className="border-t border-stone-100 pt-5 space-y-4">
               <p className="text-sm font-semibold text-stone-700">Documentación requerida</p>
