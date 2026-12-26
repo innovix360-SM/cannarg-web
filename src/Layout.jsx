@@ -32,42 +32,36 @@ const ROOT_PAGES = ["Home", "Dispensaries", "Chat", "Profile", "Transactions", "
 // Navegación para médicos
 const DOCTOR_NAV_ITEMS = [
   { name: "Mi Panel", page: "DoctorDashboard", icon: Stethoscope },
-  { name: "Mi Perfil Médico", page: "DoctorProfile", icon: User },
-  { name: "Certificados", page: "MyCertificates", icon: FileBadge2 },
   { name: "Mensajes", page: "Chat", icon: MessageCircle },
+  { name: "Mi Perfil", page: "DoctorProfile", icon: User },
 ];
 
 const DOCTOR_BOTTOM_TABS = [
   { name: "Panel", page: "DoctorDashboard", icon: Stethoscope },
-  { name: "Perfil", page: "DoctorProfile", icon: User },
-  { name: "Certificados", page: "MyCertificates", icon: FileBadge2 },
   { name: "Mensajes", page: "Chat", icon: MessageCircle },
+  { name: "Perfil", page: "DoctorProfile", icon: User },
 ];
 
-// Bottom tab bar (mobile only)
-const BOTTOM_TABS = [
-  { name: "Inicio", page: "Home", icon: Home },
-  { name: "Dispensarios", page: "Dispensaries", icon: Store },
-  { name: "Documentos", page: "PatientDocumentos", icon: FileText },
-  { name: "Perfil", page: "Profile", icon: User },
-];
-
-// Full desktop nav
+// Navegación para pacientes — sigue el flujo: Inicio → Documentos → Dispensario → Adhesión → Perfil
 const NAV_ITEMS = [
   { name: "Inicio", page: "Home", icon: Home },
-  { name: "Dispensarios", page: "Dispensaries", icon: Store },
-  { name: "Mensajes", page: "Chat", icon: MessageCircle },
-  { name: "Mis Pedidos", page: "MyOrders", icon: ShoppingCart },
-  { name: "Transacciones", page: "Transactions", icon: Receipt },
-  { name: "Recompensas", page: "Rewards", icon: Gift },
-  { name: "Mis Documentos", page: "PatientDocumentos", icon: FileText },
+  { name: "Documentos", page: "PatientDocumentos", icon: FileText },
+  { name: "Dispensario", page: "Dispensaries", icon: Store },
+  { name: "Mi Adhesión", page: "MyAdmission", icon: ClipboardList },
   { name: "Mi Perfil", page: "Profile", icon: User },
-  { name: "Pedidos (Disp.)", page: "DispensaryOrders", icon: ClipboardList },
+];
+
+// Bottom tab bar mobile — 4 ítems clave
+const BOTTOM_TABS = [
+  { name: "Inicio", page: "Home", icon: Home },
+  { name: "Documentos", page: "PatientDocumentos", icon: FileText },
+  { name: "Dispensario", page: "Dispensaries", icon: Store },
+  { name: "Perfil", page: "Profile", icon: User },
 ];
 
 export default function Layout({ children, currentPageName }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isDoctor, setIsDoctor] = useState(false);
+  const [isDoctor, setIsDoctor] = useState(null); // null = aún verificando
   const { user, logout: authLogout } = useAuth();
   const navigate = useNavigate();
 
@@ -77,10 +71,9 @@ export default function Layout({ children, currentPageName }) {
     if (!user?.email) return;
     entities.Doctor.filter({ user_email: user.email })
       .then(docs => setIsDoctor(docs.length > 0))
-      .catch(() => {});
+      .catch(() => setIsDoctor(false));
   }, [user?.email]);
 
-  const navItems = isDoctor ? DOCTOR_NAV_ITEMS : NAV_ITEMS;
   const bottomTabs = isDoctor ? DOCTOR_BOTTOM_TABS : BOTTOM_TABS;
 
   const handleLogout = () => authLogout();
@@ -136,43 +129,45 @@ export default function Layout({ children, currentPageName }) {
             </Link>
           </div>
 
-          {/* Desktop nav — segundo renglón, debajo del logo */}
-          {!isDoctor && <nav className="hidden md:flex order-last basis-full items-center gap-1 justify-center flex-wrap pt-1">
-            {navItems.map(({ name, page, icon: Icon }) => {
-              const isActive = currentPageName === page;
-              return (
+          {/* Desktop nav — se muestra solo cuando ya se conoce el rol */}
+          {isDoctor !== null && (
+            <nav className="hidden md:flex order-last basis-full items-center gap-1 justify-center flex-wrap pt-1">
+              {(isDoctor ? DOCTOR_NAV_ITEMS : NAV_ITEMS).map(({ name, page, icon: Icon }) => {
+                const isActive = currentPageName === page;
+                return (
+                  <Link
+                    key={page}
+                    to={createPageUrl(page)}
+                    className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
+                      ${isActive ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {name}
+                  </Link>
+                );
+              })}
+              {!isDoctor && user?.role === "admin" && (
                 <Link
-                  key={page}
-                  to={createPageUrl(page)}
+                  to={createPageUrl("AdminPanel")}
                   className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
-                    ${isActive ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
+                    ${currentPageName === "AdminPanel" ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {name}
+                  <Shield className="w-4 h-4" />
+                  Admin
                 </Link>
-              );
-            })}
-            {user?.role === "admin" && (
-              <Link
-                to={createPageUrl("AdminPanel")}
-                className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
-                  ${currentPageName === "AdminPanel" ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
-              >
-                <Shield className="w-4 h-4" />
-                Admin
-              </Link>
-            )}
-            {user?.role === "admin" && (
-              <Link
-                to={createPageUrl("AdminContracts")}
-                className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
-                  ${currentPageName === "AdminContracts" ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
-              >
-                <FileSignature className="w-4 h-4" />
-                Contratos
-              </Link>
-            )}
-          </nav>}
+              )}
+              {!isDoctor && user?.role === "admin" && (
+                <Link
+                  to={createPageUrl("AdminContracts")}
+                  className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
+                    ${currentPageName === "AdminContracts" ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
+                >
+                  <FileSignature className="w-4 h-4" />
+                  Contratos
+                </Link>
+              )}
+            </nav>
+          )}
 
           {/* Right: user info + logout (desktop) / hamburger for extra items (mobile) */}
           <div className="flex items-center gap-2 shrink-0">
@@ -207,24 +202,7 @@ export default function Layout({ children, currentPageName }) {
             className="md:hidden fixed inset-x-0 top-14 z-40 bg-white/96 backdrop-blur-xl border-b border-stone-200 shadow-lg"
           >
             <nav className="flex flex-col p-3 gap-1">
-              {(isDoctor ? [] : [
-                { name: "Mis Pedidos", page: "MyOrders", icon: ShoppingCart },
-                { name: "Transacciones", page: "Transactions", icon: Receipt },
-                { name: "Recompensas", page: "Rewards", icon: Gift },
-                { name: "Pedidos (Disp.)", page: "DispensaryOrders", icon: ClipboardList },
-              ]).map(({ name, page, icon: Icon }) => (
-                <Link
-                  key={page}
-                  to={createPageUrl(page)}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all
-                    ${currentPageName === page ? "bg-emerald-50 text-emerald-700" : "text-stone-600 hover:bg-stone-50"}`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {name}
-                </Link>
-              ))}
-              {user?.role === "admin" && (
+              {!isDoctor && user?.role === "admin" && (
                 <Link
                   to={createPageUrl("AdminPanel")}
                   onClick={() => setMobileMenuOpen(false)}
@@ -235,7 +213,7 @@ export default function Layout({ children, currentPageName }) {
                   Admin
                 </Link>
               )}
-              {user?.role === "admin" && (
+              {!isDoctor && user?.role === "admin" && (
                 <Link
                   to={createPageUrl("AdminContracts")}
                   onClick={() => setMobileMenuOpen(false)}
@@ -244,6 +222,17 @@ export default function Layout({ children, currentPageName }) {
                 >
                   <FileSignature className="w-4 h-4" />
                   Altas y Contratos
+                </Link>
+              )}
+              {!isDoctor && (
+                <Link
+                  to={createPageUrl("MyAdmission")}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all
+                    ${currentPageName === "MyAdmission" ? "bg-emerald-50 text-emerald-700" : "text-stone-600 hover:bg-stone-50"}`}
+                >
+                  <ClipboardList className="w-4 h-4" />
+                  Mi Adhesión
                 </Link>
               )}
               {user && (
