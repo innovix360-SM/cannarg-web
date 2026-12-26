@@ -1,18 +1,26 @@
 import React, { useState } from "react";
 import { uploadFile } from "@/lib/uploadFile";
 
-import { Upload, Check, Loader2, Image } from "lucide-react";
+import { Upload, Check, Loader2, Image, AlertCircle } from "lucide-react";
 
 export default function DocumentUpload({ label, currentUrl, onUpload }) {
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const { file_url } = await uploadFile(file);
-    onUpload(file_url);
-    setUploading(false);
+    setError(null);
+    try {
+      const { file_url } = await uploadFile(file);
+      onUpload(file_url);
+    } catch (err) {
+      console.error("Error subiendo archivo:", err);
+      setError("No se pudo subir el archivo. Intentá de nuevo.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -47,6 +55,12 @@ export default function DocumentUpload({ label, currentUrl, onUpload }) {
           </label>
         )}
       </div>
+      {error && (
+        <p className="flex items-center gap-1 text-xs text-red-500 mt-1">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }
