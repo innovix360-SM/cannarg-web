@@ -21,7 +21,7 @@ const PROVINCES = [
 // programa: 'reprocann' | 'mendocann' | 'libre' | null
 const PROGRAMA_LABEL = {
   reprocann: "REPROCANN",
-  mendocann: "MENDOCANN · Res. 151/2026",
+  mendocann: "REPRO-MENDOZA · Res. 151/2026",
   libre: "Sin programa",
 };
 
@@ -265,7 +265,7 @@ export default function Onboarding() {
               {/* Program-specific credential field */}
               {isMendocann ? (
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-violet-700">N° MENDOCANN *</label>
+                  <label className="text-sm font-medium text-violet-700">N° REPRO-MENDOZA *</label>
                   <Input
                     value={patientForm.mendocann_number}
                     onChange={(e) => setPatientForm({ ...patientForm, mendocann_number: e.target.value })}
@@ -442,12 +442,12 @@ export default function Onboarding() {
               {isMendocann ? (
                 <>
                   <DocumentUpload
-                    label="Credencial MENDOCANN (Res. 151/2026)"
+                    label="Credencial REPRO-MENDOZA (Res. 151/2026)"
                     currentUrl={patientForm.mendocann_credential}
                     onUpload={(url) => setPatientForm({ ...patientForm, mendocann_credential: url })}
                   />
                   <div className="bg-violet-50 rounded-xl p-3 text-xs text-violet-700 border border-violet-200">
-                    Programa MENDOCANN: ONG hasta 150 pacientes / 9 plantas c/u. Inscripción 300 UT. Plataforma Mendoza por Mí.
+                    Programa REPRO-MENDOZA: ONG hasta 150 pacientes / 9 plantas c/u. Inscripción 300 UT. Plataforma Mendoza por Mí.
                   </div>
                 </>
               ) : isReprocann ? (

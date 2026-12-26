@@ -116,7 +116,7 @@ export async function signContract({ contractType, party, ong, privateKeyJwk, pu
 export function buildFormularioText({ patient, ong }) {
   const today = new Date().toLocaleDateString("es-AR", { dateStyle: "long" });
   const domicilio = [patient.city, patient.province].filter(Boolean).join(", ") || "—";
-  const programa = patient.programa === "mendocann" ? "MENDOCANN (Res. 151/2026)"
+  const programa = patient.programa === "mendocann" ? "REPRO-MENDOZA (Res. 151/2026)"
     : patient.programa === "reprocann" ? "REPROCANN (Ley 27.350)"
     : "Sin programa oficial";
   const nroCredencial = patient.mendocann_number || patient.reprocann_number || "—";
@@ -154,7 +154,7 @@ export function buildFormularioText({ patient, ong }) {
 export function buildCesionText({ patient, ong }) {
   const today = new Date().toLocaleDateString("es-AR", { dateStyle: "long" });
   const domicilio = [patient.city, patient.province].filter(Boolean).join(", ") || "—";
-  const programa = patient.programa === "mendocann" ? "MENDOCANN (Res. 151/2026)"
+  const programa = patient.programa === "mendocann" ? "REPRO-MENDOZA (Res. 151/2026)"
     : "REPROCANN (Ley 27.350)";
 
   return [

@@ -237,7 +237,7 @@ function GELanding({ navigate }) {
                 <ChevronRight className="w-4 h-4 text-white/25 group-hover:text-amber-400 shrink-0 transition-colors" />
               </button>
 
-              {/* Con MENDOCANN */}
+              {/* Con REPRO-MENDOZA */}
               <button
                 onClick={() => navigate(createPageUrl("Onboarding") + "?programa=mendocann")}
                 className="group w-full bg-white/[0.04] hover:bg-white/[0.08] border border-violet-500/20 hover:border-violet-500/40 rounded-xl px-5 py-4 text-left flex items-center gap-4 transition-all duration-200"
@@ -246,7 +246,7 @@ function GELanding({ navigate }) {
                   <FileCheck className="w-5 h-5 text-violet-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-white">Con MENDOCANN</p>
+                  <p className="font-semibold text-white">Con REPRO-MENDOZA</p>
                   <p className="text-xs text-white/40 mt-0.5">Inscripto en el programa provincial de Mendoza · Res. 151/2026</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-white/25 group-hover:text-violet-400 shrink-0 transition-colors" />
