@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#g)"/>
+  <!-- leaf icon (lucide Leaf, simplified) -->
+  <path d="M22 4 C22 4 10 6 8 16 C8 22 14 26 20 24 C22 18 20 10 10 10 C14 8 20 6 22 4Z" fill="white" opacity="0.95"/>
+  <line x1="10" y1="22" x2="17" y2="13" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+</svg>

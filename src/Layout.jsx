@@ -125,7 +125,7 @@ export default function Layout({ children, currentPageName }) {
               <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
                 <Leaf className="w-4 h-4 text-white" />
               </div>
-              <span className="text-base font-semibold tracking-tight text-stone-900 hidden sm:block">CannArgentina</span>
+              <span className="text-base font-semibold tracking-tight text-stone-900 hidden sm:block">Gran Espíritu</span>
             </Link>
           </div>
 
