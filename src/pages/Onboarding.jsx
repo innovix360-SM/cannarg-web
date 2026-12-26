@@ -31,8 +31,9 @@ export default function Onboarding() {
   const programa = searchParams.get("programa"); // 'reprocann' | 'mendocann' | 'libre' | null
   const { user } = useAuth();
   // If programa is set, skip the choose step and go directly to patient form
-  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "ong"
+  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "ong" | "success"
   const [saving, setSaving] = useState(false);
+  const [affiliateNumber, setAffiliateNumber] = useState(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [patientForm, setPatientForm] = useState({
@@ -76,9 +77,13 @@ export default function Onboarding() {
   const handleSavePatient = async () => {
     setSaving(true);
     try {
-      await entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
+      const created = await entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
       await saveProfileType("paciente");
-      navigate(createPageUrl("Home"));
+      // El trigger genera el affiliate_number; lo buscamos en el registro creado
+      const records = await entities.Patient.filter({ email: patientForm.email || user?.email });
+      const num = records[0]?.affiliate_number || created?.affiliate_number || null;
+      setAffiliateNumber(num);
+      setStep("success");
     } catch (err) {
       console.error("Error creando paciente:", err);
       alert("Ocurrió un error al guardar. Por favor intentá de nuevo.");
@@ -115,6 +120,32 @@ export default function Onboarding() {
       setLoggingIn(false);
     }
   };
+
+  if (step === "success") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-sm text-center space-y-6">
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-500 rounded-full shadow-xl shadow-emerald-500/30">
+            <Check className="w-10 h-10 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-stone-900">¡Registro completado!</h1>
+            <p className="text-stone-500 mt-1 text-sm">Tu cuenta fue creada correctamente.</p>
+          </div>
+          {affiliateNumber && (
+            <div className="bg-white border-2 border-emerald-200 rounded-2xl p-6 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-widest text-stone-400 mb-2">Tu número de afiliado</p>
+              <p className="text-3xl font-bold font-mono text-emerald-700 tracking-wider">{affiliateNumber}</p>
+              <p className="text-xs text-stone-400 mt-3">Guardá este número — lo vas a necesitar para ingresar.</p>
+            </div>
+          )}
+          <Button className="w-full h-12" onClick={() => navigate(createPageUrl("Home"))}>
+            Ir a mi panel
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (step === "choose") {
     return (

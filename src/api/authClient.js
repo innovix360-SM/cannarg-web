@@ -1,5 +1,17 @@
 import { supabase } from './supabaseClient.js'
 
+async function emailFromAffiliate(identifier) {
+  const upper = identifier.toUpperCase()
+  if (upper.startsWith('PACANN-')) {
+    const { data } = await supabase.from('patients').select('email').eq('affiliate_number', upper).maybeSingle()
+    if (data?.email) return data.email
+  } else if (upper.startsWith('MEDCANN-')) {
+    const { data } = await supabase.from('doctors').select('user_email').eq('affiliate_number', upper).maybeSingle()
+    if (data?.user_email) return data.user_email
+  }
+  return null
+}
+
 async function getProfile(userId) {
   const { data } = await supabase
     .from('profiles').select('role, full_name').eq('id', userId).single()
@@ -20,7 +32,14 @@ export const auth = {
     }
   },
 
-  async login(email, password) {
+  async login(identifier, password) {
+    // Acepta email o número de afiliado (PACANN-XXX / MEDCANN-XXX)
+    let email = identifier
+    if (!identifier.includes('@')) {
+      const resolved = await emailFromAffiliate(identifier)
+      if (!resolved) throw new Error('Número de afiliado no encontrado')
+      email = resolved
+    }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
     return data

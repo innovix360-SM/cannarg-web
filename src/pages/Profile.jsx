@@ -94,6 +94,20 @@ export default function Profile() {
         )}
       </div>
 
+      {/* Número de afiliado */}
+      {patient?.affiliate_number && (
+        <div className="bg-[#0a2f17] rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-amber-400/70">Número de afiliado</p>
+            <p className="text-2xl font-bold font-mono text-amber-300 mt-0.5">{patient.affiliate_number}</p>
+          </div>
+          <div className="text-amber-400/40 text-xs text-right">
+            <p>Usalo para</p>
+            <p>ingresar</p>
+          </div>
+        </div>
+      )}
+
       {/* Points banner */}
       {patient && (
         <div className="bg-gradient-to-r from-emerald-600 to-green-600 rounded-2xl p-5 text-white flex items-center gap-4">

@@ -142,6 +142,20 @@ export default function DoctorProfile() {
         <p className="text-stone-500 text-sm mt-1">Datos profesionales para emitir certificados REPROCANN</p>
       </div>
 
+      {/* Número de afiliado */}
+      {doctor?.affiliate_number && (
+        <div className="bg-[#0a2f17] rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-amber-400/70">Número de afiliado</p>
+            <p className="text-2xl font-bold font-mono text-amber-300 mt-0.5">{doctor.affiliate_number}</p>
+          </div>
+          <div className="text-amber-400/40 text-xs text-right">
+            <p>Usalo para</p>
+            <p>ingresar</p>
+          </div>
+        </div>
+      )}
+
       {/* Estado verificación */}
       {doctor && (
         <div className={`rounded-xl p-4 flex items-center gap-3 ${doctor.is_verified ? "bg-emerald-50 border border-emerald-200" : "bg-amber-50 border border-amber-200"}`}>
