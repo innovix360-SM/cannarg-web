@@ -157,19 +157,12 @@ function GELanding({ navigate }) {
 
         {/* Logo */}
         <div className="mb-6 flex flex-col items-center select-none">
-          <GESunLogo className="w-44 sm:w-56 h-auto mb-2" />
-          <h1
-            className="text-4xl sm:text-5xl font-bold tracking-[0.15em] uppercase text-center"
-            style={{ fontFamily: "'Georgia', 'Times New Roman', serif", color: "#c9a227" }}
-          >
-            Gran Espíritu
-          </h1>
-          <p
-            className="tracking-[0.5em] text-sm uppercase mt-1.5"
-            style={{ color: "#9a7020" }}
-          >
-            ONG
-          </p>
+          <img
+            src="/logo-gran-espiritu.png"
+            alt="Gran Espíritu ONG"
+            className="w-72 sm:w-96 h-auto"
+            draggable={false}
+          />
         </div>
 
         {/* Tagline */}

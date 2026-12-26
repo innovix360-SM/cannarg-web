@@ -121,11 +121,13 @@ export default function Layout({ children, currentPageName }) {
                 <ChevronLeft className="w-5 h-5" />
               </button>
             )}
-            <Link to={createPageUrl("Home")} className="flex items-center gap-2 select-none shrink-0">
-              <div className="w-8 h-8 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                <Leaf className="w-4 h-4 text-white" />
-              </div>
-              <span className="text-base font-semibold tracking-tight text-stone-900 hidden sm:block">Gran Espíritu</span>
+            <Link to={createPageUrl("Home")} className="flex items-center select-none shrink-0">
+              <img
+                src="/logo-gran-espiritu.png"
+                alt="Gran Espíritu"
+                className="h-10 w-auto"
+                draggable={false}
+              />
             </Link>
           </div>
 
