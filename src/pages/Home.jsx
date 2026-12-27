@@ -49,6 +49,100 @@ function GESunLogo({ className }) {
   );
 }
 
+// ── Patient status screen (shown while not active) ───────────────────────────
+function PatientStatusScreen({ patient }) {
+  const navigate = useNavigate();
+  const STATUS_CONFIG = {
+    pending_approval: {
+      icon: "⏳",
+      color: "amber",
+      title: "Solicitud en revisión",
+      message: "El equipo de Gran Espíritu está revisando tus datos. Te avisaremos cuando tu alta sea aprobada.",
+      steps: [
+        { label: "Registro completado", done: true },
+        { label: "Contratos firmados", done: true },
+        { label: "Revisión por Gran Espíritu", done: false, current: true },
+        { label: "Vinculación al programa", done: false },
+      ],
+    },
+    pending_reprocann: {
+      icon: "📋",
+      color: "blue",
+      title: "Alta aprobada — pendiente REPROCANN",
+      message: "Tu alta fue aprobada por Gran Espíritu. Tu expediente fue presentado ante el Ministerio de Salud. Tu adhesión quedará activa una vez que REPROCANN/REPRO-MENDOZA confirme la inscripción.",
+      steps: [
+        { label: "Registro completado", done: true },
+        { label: "Contratos firmados", done: true },
+        { label: "Alta aprobada por Gran Espíritu", done: true },
+        { label: "Aprobación REPROCANN/Ministerio", done: false, current: true },
+      ],
+    },
+    rejected: {
+      icon: "❌",
+      color: "red",
+      title: "Solicitud rechazada",
+      message: "Tu solicitud no fue aprobada. Contactate con la ONG para más información.",
+      steps: [],
+    },
+  };
+
+  const cfg = STATUS_CONFIG[patient.status] ?? STATUS_CONFIG.pending_approval;
+  const colorMap = {
+    amber: { bg: "bg-amber-500/10", border: "border-amber-500/30", text: "text-amber-300", dot: "bg-amber-400" },
+    blue:  { bg: "bg-blue-500/10",  border: "border-blue-500/30",  text: "text-blue-300",  dot: "bg-blue-400" },
+    red:   { bg: "bg-red-500/10",   border: "border-red-500/30",   text: "text-red-300",   dot: "bg-red-400" },
+  };
+  const c = colorMap[cfg.color];
+
+  return (
+    <div className="max-w-lg mx-auto space-y-6 py-8 px-4">
+      <div className={`${c.bg} border ${c.border} rounded-2xl p-6 space-y-4`}>
+        <div className="flex items-start gap-4">
+          <span className="text-3xl">{cfg.icon}</span>
+          <div>
+            <p className={`font-bold text-lg ${c.text}`}>{cfg.title}</p>
+            <p className="text-white/60 text-sm mt-1 leading-relaxed">{cfg.message}</p>
+          </div>
+        </div>
+
+        {patient.affiliate_number && (
+          <div className="bg-white/5 rounded-xl px-4 py-3 flex items-center justify-between">
+            <span className="text-xs text-white/40 uppercase tracking-widest">N° Afiliado</span>
+            <span className="font-mono font-bold text-white">{patient.affiliate_number}</span>
+          </div>
+        )}
+
+        {cfg.steps.length > 0 && (
+          <div className="space-y-2 pt-2">
+            {cfg.steps.map((step, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                  step.done ? 'bg-emerald-500' : step.current ? c.dot : 'bg-white/10'
+                }`}>
+                  {step.done && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                  {step.current && <div className="w-2 h-2 rounded-full bg-white animate-pulse" />}
+                </div>
+                <span className={`text-sm ${step.done ? 'text-emerald-300' : step.current ? 'text-white font-medium' : 'text-white/40'}`}>{step.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {patient.status !== 'rejected' && (
+        <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
+          <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </button>
+      )}
+
+      <button onClick={() => navigate(createPageUrl("Profile"))} className="w-full text-center text-sm text-white/30 hover:text-white/60 transition-colors py-2">
+        Ver mi perfil
+      </button>
+    </div>
+  );
+}
+
 // ── Patient dashboard (shown when user is a patient) ──────────────────────────
 function PatientDashboard({ patient }) {
   const navigate = useNavigate();
@@ -329,6 +423,9 @@ export default function Home() {
 
   // Patient dashboard
   if (patient) {
+    if (patient.status && patient.status !== 'active') {
+      return <PatientStatusScreen patient={patient} />;
+    }
     return <PatientDashboard patient={patient} />;
   }
 

@@ -95,12 +95,21 @@ export default function Profile() {
           <h1 className="text-2xl font-bold text-stone-900">Mi Perfil</h1>
           <p className="text-stone-500 text-sm mt-1">Datos personales y documentación</p>
         </div>
-        {patient && (
-          <Badge className={`${patient.is_verified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"} border-0 gap-1.5 text-sm px-3 py-1.5`}>
-            {patient.is_verified ? <CheckCircle className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-            {patient.is_verified ? "Verificado" : "Pendiente de verificación"}
-          </Badge>
-        )}
+        {patient && (() => {
+          const STATUS_BADGE = {
+            active:            { cls: "bg-emerald-100 text-emerald-700", Icon: CheckCircle,  label: "Activo" },
+            pending_approval:  { cls: "bg-amber-100 text-amber-700",    Icon: AlertCircle,  label: "Pendiente de alta" },
+            pending_reprocann: { cls: "bg-blue-100 text-blue-700",      Icon: AlertCircle,  label: "Pendiente REPROCANN" },
+            rejected:          { cls: "bg-red-100 text-red-700",        Icon: AlertCircle,  label: "Rechazado" },
+          };
+          const cfg = STATUS_BADGE[patient.status] ?? (patient.is_verified ? STATUS_BADGE.active : STATUS_BADGE.pending_approval);
+          return (
+            <Badge className={`${cfg.cls} border-0 gap-1.5 text-sm px-3 py-1.5`}>
+              <cfg.Icon className="w-3.5 h-3.5" />
+              {cfg.label}
+            </Badge>
+          );
+        })()}
       </div>
 
       {/* Número de afiliado */}
