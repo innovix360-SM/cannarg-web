@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { entities } from "@/api/entities";
+import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { resolveProfileRoute } from "@/lib/profileRouting";
 import {
-  User, Stethoscope, ArrowRight, LogIn, ChevronRight,
-  Leaf, Shield, FileCheck, Store, Receipt, Gift, Star, TrendingUp,
+  User, ArrowRight, LogIn, ChevronRight,
+  Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
+  ClipboardList, Calendar,
 } from "lucide-react";
-import StatsCard from "../components/home/StatsCard";
-import QuickAction from "../components/home/QuickAction";
 import DispensaryCard from "../components/dispensary/DispensaryCard";
 
 // ── Gran Espíritu Sun + Mountain SVG ─────────────────────────────────────────
@@ -143,67 +143,122 @@ function PatientStatusScreen({ patient }) {
   );
 }
 
-// ── Patient dashboard (shown when user is a patient) ──────────────────────────
+// ── Patient dashboard (shown when patient status = active) ────────────────────
 function PatientDashboard({ patient }) {
   const navigate = useNavigate();
-  const { data: dispensaries = [] } = useQuery({
-    queryKey: ["dispensaries-top"],
-    queryFn: () => entities.Dispensary.filter({ is_enabled: true }, "-created_date", 4),
-  });
-  const { data: transactions = [] } = useQuery({
-    queryKey: ["my-transactions", patient?.id],
-    queryFn: () => patient ? entities.Transaction.filter({ patient_id: patient.id }) : [],
-    enabled: !!patient,
+
+  const { data: nextAppointment } = useQuery({
+    queryKey: ["next-appointment", patient?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('appointments')
+        .select('*, doctors(full_name, specialty)')
+        .eq('patient_id', patient.id)
+        .gte('scheduled_at', new Date().toISOString())
+        .in('status', ['pending', 'confirmed'])
+        .order('scheduled_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!patient?.id,
   });
 
+  const { data: dispensaries = [] } = useQuery({
+    queryKey: ["dispensaries-top"],
+    queryFn: () => entities.Dispensary.filter({ is_enabled: true }, "-created_at", 4),
+  });
+
+  const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
+
   return (
-    <div className="space-y-8">
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#0a2f17] via-[#0d3b1e] to-[#1a5230] rounded-3xl p-8 sm:p-10 text-white">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full -translate-y-1/2 translate-x-1/4" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-amber-500/5 rounded-full translate-y-1/2 -translate-x-1/4" />
+    <div className="space-y-6">
+      {/* Hero card */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0a2f17] via-[#0d3b1e] to-[#1a5230] rounded-3xl p-7 text-white">
+        <div className="absolute top-0 right-0 w-56 h-56 bg-amber-500/5 rounded-full -translate-y-1/2 translate-x-1/4" />
         <div className="relative">
-          <div className="flex items-center gap-2 mb-3">
-            <GESunLogo className="w-8 h-auto" />
-            <span className="text-amber-400 text-sm font-semibold tracking-widest uppercase">Gran Espíritu</span>
+          <div className="flex items-center gap-2 mb-2">
+            <GESunLogo className="w-7 h-auto" />
+            <span className="text-amber-400 text-xs font-semibold tracking-widest uppercase">Gran Espíritu</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold mb-2">
-            Hola, {patient?.full_name || "Paciente"} 👋
+          <h1 className="text-2xl sm:text-3xl font-bold">
+            Hola, {patient?.full_name?.split(" ")[0] || "Paciente"}
           </h1>
-          <p className="text-white/60 text-base max-w-lg">
-            Accedé a dispensarios habilitados, acumulá puntos y gestioná tu tratamiento.
-          </p>
-          {patient && (
-            <div className="mt-6 flex items-center gap-4">
-              <div className="bg-amber-500/15 backdrop-blur-sm rounded-xl px-5 py-3 border border-amber-500/20">
-                <p className="text-2xl font-bold text-amber-300">{patient.points || 0}</p>
-                <p className="text-xs text-white/50">Puntos</p>
+          {patient?.affiliate_number && (
+            <div className="mt-4 inline-flex items-center gap-3 bg-amber-500/15 border border-amber-500/25 rounded-xl px-4 py-2.5">
+              <div>
+                <p className="text-[10px] text-amber-400/70 uppercase tracking-widest">N° Afiliado</p>
+                <p className="font-mono font-bold text-amber-300 text-lg leading-none mt-0.5">{patient.affiliate_number}</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl px-5 py-3">
-                <p className="text-2xl font-bold">{transactions.length}</p>
-                <p className="text-xs text-white/50">Compras</p>
-              </div>
+              {patient.programa && (
+                <span className="text-xs text-amber-400/60 border-l border-amber-500/20 pl-3">
+                  {PROGRAM_LABEL[patient.programa] ?? patient.programa}
+                </span>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {patient && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard icon={Star} label="Puntos Acumulados" value={patient.points || 0} color="bg-gradient-to-br from-amber-400 to-orange-500" />
-          <StatsCard icon={Receipt} label="Transacciones" value={transactions.length} color="bg-gradient-to-br from-blue-400 to-indigo-500" />
-          <StatsCard icon={Store} label="Dispensarios" value={dispensaries.length} color="bg-gradient-to-br from-emerald-400 to-green-500" />
-          <StatsCard icon={TrendingUp} label="Recompensas" value="-" color="bg-gradient-to-br from-purple-400 to-violet-500" />
+      {/* Próximo turno */}
+      {nextAppointment ? (
+        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+            <CalendarClock className="w-5 h-5 text-blue-600" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-blue-500 uppercase tracking-wider">Próximo turno</p>
+            <p className="font-semibold text-stone-900 mt-0.5">
+              Dr/a. {nextAppointment.doctors?.full_name ?? "—"}
+            </p>
+            <p className="text-sm text-stone-500">
+              {new Date(nextAppointment.scheduled_at).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" })}
+            </p>
+          </div>
+          <span className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${
+            nextAppointment.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+          }`}>
+            {nextAppointment.status === 'confirmed' ? 'Confirmado' : 'Pendiente'}
+          </span>
         </div>
+      ) : (
+        <button
+          onClick={() => navigate(createPageUrl("BookDoctor"))}
+          className="w-full flex items-center gap-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl p-4 text-left transition-colors group"
+        >
+          <div className="w-11 h-11 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+            <Calendar className="w-5 h-5 text-blue-600" />
+          </div>
+          <div className="flex-1">
+            <p className="font-semibold text-stone-900">Reservar turno médico</p>
+            <p className="text-sm text-stone-500">Elegí médico, día y hora disponible</p>
+          </div>
+          <ArrowRight className="w-4 h-4 text-blue-400 group-hover:translate-x-1 transition-transform shrink-0" />
+        </button>
       )}
 
-      <div>
-        <h2 className="text-lg font-semibold text-stone-900 mb-4">Acciones Rápidas</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <QuickAction icon={Store} label="Ver Dispensarios" description="Explorá todos los dispensarios" page="Dispensaries" color="bg-gradient-to-br from-emerald-400 to-green-500" />
-          <QuickAction icon={Receipt} label="Mis Compras" description="Historial de transacciones" page="Transactions" color="bg-gradient-to-br from-blue-400 to-indigo-500" />
-          <QuickAction icon={Gift} label="Canjear Puntos" description="Usá tus puntos acumulados" page="Rewards" color="bg-gradient-to-br from-purple-400 to-violet-500" />
-          <QuickAction icon={User} label="Mi Perfil" description="Documentación y datos" page="Profile" color="bg-gradient-to-br from-amber-400 to-orange-500" />
-        </div>
+      {/* Acciones principales */}
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { icon: FileText,     label: "Mis documentos",  desc: "Contratos y formularios", page: "PatientDocumentos", color: "bg-violet-50 text-violet-600 border-violet-200" },
+          { icon: Store,        label: "Dispensario",     desc: "Productos disponibles",   page: "Dispensaries",      color: "bg-emerald-50 text-emerald-600 border-emerald-200" },
+          { icon: ClipboardList,label: "Mi adhesión",     desc: "Estado del programa",     page: "MyAdmission",       color: "bg-amber-50 text-amber-600 border-amber-200" },
+          { icon: User,         label: "Mi perfil",       desc: "Datos y credencial",      page: "Profile",           color: "bg-stone-50 text-stone-600 border-stone-200" },
+        ].map(({ icon: Icon, label, desc, page, color }) => (
+          <button
+            key={page}
+            onClick={() => navigate(createPageUrl(page))}
+            className={`flex flex-col gap-3 bg-white border rounded-2xl p-4 text-left hover:shadow-md transition-all ${color.split(' ').find(c => c.startsWith('border-'))}`}
+          >
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color.split(' ').filter(c => c.startsWith('bg-') || c.startsWith('text-')).join(' ')}`}>
+              <Icon className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="font-semibold text-stone-900 text-sm">{label}</p>
+              <p className="text-xs text-stone-400 mt-0.5">{desc}</p>
+            </div>
+          </button>
+        ))}
       </div>
 
       {/* Tienda Gran Espíritu */}
@@ -214,12 +269,12 @@ function PatientDashboard({ patient }) {
         className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-amber-800/90 to-amber-950 p-5 text-white hover:opacity-90 transition-opacity group"
       >
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
-            <Store className="w-6 h-6 text-amber-300" />
+          <div className="w-11 h-11 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+            <Store className="w-5 h-5 text-amber-300" />
           </div>
           <div>
-            <p className="font-bold text-base text-amber-200">Tienda Gran Espíritu</p>
-            <p className="text-sm text-amber-400/70 mt-0.5">granespirituseeds.store</p>
+            <p className="font-bold text-amber-200">Tienda Gran Espíritu</p>
+            <p className="text-sm text-amber-400/70">granespirituseeds.store</p>
           </div>
         </div>
         <ArrowRight className="w-5 h-5 text-amber-400 group-hover:translate-x-1 transition-transform shrink-0" />
@@ -227,7 +282,7 @@ function PatientDashboard({ patient }) {
 
       {dispensaries.length > 0 && (
         <div>
-          <h2 className="text-lg font-semibold text-stone-900 mb-4">Dispensarios Destacados</h2>
+          <h2 className="text-base font-semibold text-stone-900 mb-3">Dispensarios habilitados</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {dispensaries.map((d) => <DispensaryCard key={d.id} dispensary={d} />)}
           </div>
