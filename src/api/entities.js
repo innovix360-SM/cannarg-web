@@ -16,6 +16,8 @@ const TABLE_MAP = {
   ReprocannRequest: 'reprocann_requests',
   ReprocannCertificate: 'reprocann_certificates',
   AppConfig: 'app_config',
+  DoctorSchedule: 'doctor_schedules',
+  Appointment: 'appointments',
 }
 
 function parseSortParam(sortField = '-created_at') {

@@ -173,6 +173,7 @@ export default function Onboarding() {
   };
 
   if (step === "success") {
+    const hasReprocann = patientForm.programa === 'reprocann' || patientForm.reprocann_number?.trim();
     return (
       <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
         <div className="w-full max-w-sm text-center space-y-6">
@@ -181,7 +182,11 @@ export default function Onboarding() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white">¡Registro completado!</h1>
-            <p className="text-white/60 mt-1 text-sm">Tu cuenta fue creada correctamente.</p>
+            <p className="text-white/60 mt-1 text-sm">
+              {hasReprocann
+                ? "Tu solicitud fue enviada. Un administrador de Gran Espíritu revisará tus datos y activará tu cuenta."
+                : "Tu cuenta fue creada. Para completar tu adhesión necesitás reservar un turno con un médico de la ONG."}
+            </p>
           </div>
           {affiliateNumber && (
             <div className="bg-white border-2 border-emerald-200 rounded-2xl p-6 shadow-sm">
@@ -190,9 +195,20 @@ export default function Onboarding() {
               <p className="text-xs text-stone-400 mt-3">Guardá este número — lo vas a necesitar para ingresar.</p>
             </div>
           )}
-          <Button className="w-full h-12" onClick={() => navigate(createPageUrl("Home"))}>
-            Ir a mi panel
-          </Button>
+          {hasReprocann ? (
+            <Button className="w-full h-12" onClick={() => navigate(createPageUrl("Home"))}>
+              Ir a mi panel
+            </Button>
+          ) : (
+            <div className="space-y-3">
+              <Button className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 gap-2" onClick={() => navigate(createPageUrl("BookDoctor"))}>
+                Reservar turno médico
+              </Button>
+              <button onClick={() => navigate(createPageUrl("Home"))} className="text-sm text-white/40 hover:text-white/70 underline">
+                Hacerlo después
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
