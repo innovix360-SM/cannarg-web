@@ -82,8 +82,16 @@
     @apply border-border outline-ring/50;
   }
 
-  body {
-    @apply bg-background text-foreground;
+  html, body {
+    background-color: #0d3b1a;
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(197, 165, 42, 0.03) 0px,
+      rgba(197, 165, 42, 0.03) 1px,
+      transparent 1px,
+      transparent 20px
+    );
+    @apply text-foreground;
   }
 
   input, select, textarea {

@@ -148,16 +148,11 @@ function GELanding({ navigate }) {
   const [showPatientOptions, setShowPatientOptions] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#082518] relative overflow-hidden">
+    <div className="min-h-screen relative overflow-hidden">
       {/* Radial glow behind logo */}
       <div
         className="absolute inset-x-0 top-0 h-[60vh] pointer-events-none"
         style={{ background: "radial-gradient(ellipse 60% 50% at 50% 10%, rgba(197,165,42,0.12) 0%, transparent 70%)" }}
-      />
-      {/* Subtle texture */}
-      <div
-        className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{ backgroundImage: "repeating-linear-gradient(45deg, #c5a52a 0px, #c5a52a 1px, transparent 1px, transparent 20px)" }}
       />
 
       {/* Top-right login button */}

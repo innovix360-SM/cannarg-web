@@ -167,14 +167,14 @@ export default function Onboarding() {
 
   if (step === "success") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
         <div className="w-full max-w-sm text-center space-y-6">
           <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-500 rounded-full shadow-xl shadow-emerald-500/30">
             <Check className="w-10 h-10 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-stone-900">¡Registro completado!</h1>
-            <p className="text-stone-500 mt-1 text-sm">Tu cuenta fue creada correctamente.</p>
+            <h1 className="text-2xl font-bold text-white">¡Registro completado!</h1>
+            <p className="text-white/60 mt-1 text-sm">Tu cuenta fue creada correctamente.</p>
           </div>
           {affiliateNumber && (
             <div className="bg-white border-2 border-emerald-200 rounded-2xl p-6 shadow-sm">
@@ -193,15 +193,15 @@ export default function Onboarding() {
 
   if (step === "choose") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
         <div className="w-full max-w-xl">
           {/* Logo */}
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl shadow-xl shadow-emerald-500/25 mb-4">
               <Leaf className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-stone-900">Bienvenido a CannArgentina</h1>
-            <p className="text-stone-500 mt-2">¿Cómo vas a usar la plataforma?</p>
+            <h1 className="text-3xl font-bold text-white">Bienvenido a CannArgentina</h1>
+            <p className="text-white/60 mt-2">¿Cómo vas a usar la plataforma?</p>
           </div>
 
           {/* Ya tengo cuenta */}
@@ -214,7 +214,7 @@ export default function Onboarding() {
               {loggingIn ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
               Iniciar sesión
             </button>
-            <p className="text-xs text-stone-400 mt-2">
+            <p className="text-xs text-white/40 mt-2">
               ¿Ya tenés cuenta? Te llevamos a tu panel según tu tipo de perfil.
             </p>
           </div>
@@ -280,11 +280,11 @@ export default function Onboarding() {
     const isLibre = !programa || programa === "libre";
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 py-10 px-4">
+      <div className="min-h-screen bg-transparent py-10 px-4">
         <div className="w-full max-w-2xl mx-auto">
           <button
             onClick={() => programa ? navigate(createPageUrl("Home")) : setStep("choose")}
-            className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1"
+            className="text-sm text-white/50 hover:text-white mb-6 flex items-center gap-1"
           >
             ← Volver
           </button>
@@ -300,15 +300,15 @@ export default function Onboarding() {
               }
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-stone-900">Perfil de Paciente</h1>
+              <h1 className="text-2xl font-bold text-white">Perfil de Paciente</h1>
               {programa && (
                 <p className={`text-sm font-medium mt-0.5 ${
-                  isMendocann ? "text-violet-600" : isReprocann ? "text-amber-600" : "text-stone-500"
+                  isMendocann ? "text-violet-300" : isReprocann ? "text-amber-300" : "text-white/60"
                 }`}>
                   {PROGRAMA_LABEL[programa]}
                 </p>
               )}
-              <p className="text-stone-500 text-sm">Completá tus datos para comenzar</p>
+              <p className="text-white/60 text-sm">Completá tus datos para comenzar</p>
             </div>
           </div>
 
@@ -468,11 +468,11 @@ export default function Onboarding() {
     ];
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-stone-50 to-emerald-50/30 py-10 px-4">
+      <div className="min-h-screen bg-transparent py-10 px-4">
         <div className="w-full max-w-2xl mx-auto">
           <button
             onClick={() => setStep("patient")}
-            className="text-sm text-stone-500 hover:text-stone-800 mb-6 flex items-center gap-1"
+            className="text-sm text-white/50 hover:text-white mb-6 flex items-center gap-1"
           >
             ← Volver
           </button>

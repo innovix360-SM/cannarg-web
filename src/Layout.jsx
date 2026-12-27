@@ -93,7 +93,7 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <div
-      className="min-h-screen bg-stone-50"
+      className="min-h-screen"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <style>{`
