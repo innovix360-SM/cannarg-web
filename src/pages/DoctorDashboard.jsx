@@ -161,15 +161,17 @@ function TurnosTab({ doctor }) {
           </div>
 
           {(appt.patients?.phone || appt.patients?.email) && (
-            <div className="flex items-center gap-4 text-xs text-stone-400">
+            <div className="flex flex-wrap gap-2">
               {appt.patients?.phone && (
-                <a href={`tel:${appt.patients.phone}`} className="flex items-center gap-1 hover:text-stone-700 transition-colors">
-                  <Phone className="w-3.5 h-3.5" />{appt.patients.phone}
+                <a href={`tel:${appt.patients.phone}`}
+                  className="flex items-center gap-2 text-sm font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl px-3 py-2 transition-colors">
+                  <Phone className="w-3.5 h-3.5 shrink-0" />{appt.patients.phone}
                 </a>
               )}
               {appt.patients?.email && (
-                <a href={`mailto:${appt.patients.email}`} className="flex items-center gap-1 hover:text-stone-700 transition-colors">
-                  <Mail className="w-3.5 h-3.5" />{appt.patients.email}
+                <a href={`mailto:${appt.patients.email}`}
+                  className="flex items-center gap-2 text-sm text-stone-500 hover:text-stone-800 bg-stone-50 hover:bg-stone-100 rounded-xl px-3 py-2 transition-colors">
+                  <Mail className="w-3.5 h-3.5 shrink-0" />{appt.patients.email}
                 </a>
               )}
             </div>

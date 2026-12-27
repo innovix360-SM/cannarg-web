@@ -4,7 +4,7 @@ import { createPageUrl } from "@/utils";
 import { supabase } from "@/api/supabaseClient";
 import { auth } from "@/api/authClient";
 import { Button } from "@/components/ui/button";
-import { Stethoscope, MapPin, Clock, ChevronLeft, Loader2, CalendarDays, Check } from "lucide-react";
+import { Stethoscope, MapPin, Clock, ChevronLeft, Loader2, CalendarDays, Check, Phone, Mail } from "lucide-react";
 
 const DAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -112,16 +112,52 @@ export default function BookDoctor() {
   if (booked) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-sm text-center space-y-6">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-500 rounded-full shadow-xl shadow-emerald-500/30">
-            <Check className="w-10 h-10 text-white" />
-          </div>
-          <div>
+        <div className="w-full max-w-sm space-y-6">
+          <div className="text-center space-y-3">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-emerald-500 rounded-full shadow-xl shadow-emerald-500/30">
+              <Check className="w-10 h-10 text-white" />
+            </div>
             <h1 className="text-2xl font-bold text-white">¡Turno reservado!</h1>
-            <p className="text-white/60 mt-2 text-sm">
-              Tu turno con el {selected?.full_name} fue reservado. Te confirmarán el horario a la brevedad.
+            <p className="text-white/60 text-sm">
+              Tu consulta con{" "}
+              <span className="text-white font-medium">{selected?.full_name}</span>{" "}
+              fue agendada. Guardá los datos de contacto del médico.
             </p>
           </div>
+
+          {/* Contact card */}
+          <div className="bg-white/[0.07] border border-white/10 rounded-2xl p-5 space-y-3">
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-widest">Datos de contacto — Médico</p>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
+                <Stethoscope className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <p className="font-semibold text-white">{selected?.full_name}</p>
+                <p className="text-xs text-white/40">{selected?.specialty}</p>
+              </div>
+            </div>
+            {selected?.phone && (
+              <a href={`tel:${selected.phone}`}
+                className="flex items-center gap-3 w-full bg-white/[0.05] hover:bg-white/[0.10] rounded-xl px-4 py-3 transition-colors group">
+                <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-white font-medium text-sm">{selected.phone}</span>
+                <span className="ml-auto text-xs text-white/30 group-hover:text-white/60">Llamar</span>
+              </a>
+            )}
+            {selected?.email && (
+              <a href={`mailto:${selected.email}`}
+                className="flex items-center gap-3 w-full bg-white/[0.05] hover:bg-white/[0.10] rounded-xl px-4 py-3 transition-colors group">
+                <Mail className="w-4 h-4 text-blue-400 shrink-0" />
+                <span className="text-white/80 text-sm truncate">{selected.email}</span>
+                <span className="ml-auto text-xs text-white/30 group-hover:text-white/60">Mail</span>
+              </a>
+            )}
+            {!selected?.phone && !selected?.email && (
+              <p className="text-sm text-white/40 text-center py-2">El médico aún no cargó datos de contacto.</p>
+            )}
+          </div>
+
           <Button className="w-full h-12" onClick={() => navigate(createPageUrl("Home"))}>
             Ir a mi panel
           </Button>
