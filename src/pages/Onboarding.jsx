@@ -80,7 +80,14 @@ export default function Onboarding() {
   const handleSavePatient = async () => {
     setSaving(true);
     try {
-      const created = await entities.Patient.create({ ...patientForm, points: 0, is_verified: false });
+      const { province, ...patientRest } = patientForm;
+      const created = await entities.Patient.create({
+        ...patientRest,
+        id: user.id,
+        provincia: province,
+        points: 0,
+        is_verified: false,
+      });
       await saveProfileType("paciente");
 
       // Persist the accepted contracts
