@@ -9,8 +9,10 @@ import { resolveProfileRoute } from "@/lib/profileRouting";
 import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
-  ClipboardList, Calendar,
+  ClipboardList, Calendar, IdCard, Lock, Loader2,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { auth } from "@/api/authClient";
 import DispensaryCard from "../components/dispensary/DispensaryCard";
 
 // ── Gran Espíritu Sun + Mountain SVG ─────────────────────────────────────────
@@ -295,6 +297,29 @@ function PatientDashboard({ patient }) {
 // ── GE ONG Landing page (public) ──────────────────────────────────────────────
 function GELanding({ navigate }) {
   const [showPatientOptions, setShowPatientOptions] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [loginId, setLoginId] = useState("");
+  const [loginPw, setLoginPw] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+    try {
+      await auth.login(loginId.trim(), loginPw);
+      window.location.href = "/";
+    } catch (err) {
+      setLoginError(
+        err.message === "Número de afiliado no encontrado"
+          ? "Número de afiliado no encontrado."
+          : "Número o contraseña incorrectos."
+      );
+    } finally {
+      setLoginLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen relative overflow-hidden">
@@ -307,11 +332,11 @@ function GELanding({ navigate }) {
       {/* Top-right login button */}
       <div className="relative flex justify-end px-6 pt-6">
         <button
-          onClick={() => navigate("/login")}
+          onClick={() => { setShowLogin(!showLogin); setShowPatientOptions(false); setLoginError(""); }}
           className="flex items-center gap-2 text-sm font-medium text-amber-400/70 hover:text-amber-300 transition-colors"
         >
           <LogIn className="w-4 h-4" />
-          Ya tengo cuenta
+          {showLogin ? "Volver" : "Ya tengo cuenta"}
         </button>
       </div>
 
@@ -334,7 +359,61 @@ function GELanding({ navigate }) {
         </p>
 
         {/* Entry options */}
-        {!showPatientOptions ? (
+        {showLogin ? (
+          /* ── Inline login form ── */
+          <div className="w-full max-w-sm">
+            <h2 className="text-xl font-bold text-white text-center mb-1">Ingresá a tu cuenta</h2>
+            <p className="text-white/40 text-sm text-center mb-7">Usá tu número de afiliado y contraseña</p>
+
+            {loginError && (
+              <div className="mb-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center">
+                {loginError}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="relative">
+                <IdCard className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="PACANN-101 o MEDCANN-001"
+                  value={loginId}
+                  onChange={(e) => setLoginId(e.target.value.toUpperCase())}
+                  autoFocus
+                  required
+                  className="w-full h-12 pl-10 pr-4 rounded-xl bg-white/[0.07] border border-white/10 text-white placeholder:text-white/25 text-sm focus:outline-none focus:border-amber-500/50 focus:bg-white/[0.10] transition-all"
+                />
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
+                <input
+                  type="password"
+                  placeholder="Contraseña"
+                  value={loginPw}
+                  onChange={(e) => setLoginPw(e.target.value)}
+                  required
+                  className="w-full h-12 pl-10 pr-4 rounded-xl bg-white/[0.07] border border-white/10 text-white placeholder:text-white/25 text-sm focus:outline-none focus:border-amber-500/50 focus:bg-white/[0.10] transition-all"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loginLoading}
+                className="w-full h-12 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-stone-900 font-semibold text-sm transition-colors flex items-center justify-center gap-2"
+              >
+                {loginLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ingresar"}
+              </button>
+            </form>
+
+            <div className="mt-5 flex items-center justify-between text-xs">
+              <button onClick={() => navigate("/ForgotPassword")} className="text-white/30 hover:text-white/60 transition-colors">
+                ¿Olvidaste tu contraseña?
+              </button>
+              <button onClick={() => { setShowLogin(false); setShowPatientOptions(false); }} className="text-amber-400/60 hover:text-amber-400 transition-colors">
+                Registrarme
+              </button>
+            </div>
+          </div>
+        ) : !showPatientOptions ? (
           <div className="grid sm:grid-cols-2 gap-5 w-full max-w-lg">
             {/* Pacientes */}
             <button
