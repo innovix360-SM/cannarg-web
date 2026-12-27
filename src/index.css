@@ -83,14 +83,11 @@
   }
 
   html, body {
-    background-color: #0d3b1a;
-    background-image: repeating-linear-gradient(
-      45deg,
-      rgba(197, 165, 42, 0.03) 0px,
-      rgba(197, 165, 42, 0.03) 1px,
-      transparent 1px,
-      transparent 20px
-    );
+    background-color: #082518;
+    background-image:
+      repeating-linear-gradient(0deg,   rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 4px),
+      repeating-linear-gradient(90deg,  rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 4px),
+      repeating-linear-gradient(45deg,  rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 8px);
     @apply text-foreground;
   }
 
