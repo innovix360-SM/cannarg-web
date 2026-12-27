@@ -47,7 +47,7 @@ export default function Onboarding() {
     reprocann_credential: "", reprocann_number: "",
     mendocann_number: "", mendocann_credential: "",
     programa: programa || "libre",
-    ong_domicilio: "",
+    ong_domicilio: "RUTA NAC. 40 KM 3344, CAPDEVILLA, LAS HERAS, MENDOZA",
     membership_tier: "",
   });
 
@@ -382,9 +382,8 @@ export default function Onboarding() {
                 <label className="text-sm font-medium text-stone-700">Domicilio fijo de la ONG (donde se cultivará)</label>
                 <Input
                   value={patientForm.ong_domicilio}
-                  onChange={(e) => setPatientForm({ ...patientForm, ong_domicilio: e.target.value })}
-                  className="rounded-xl"
-                  placeholder="Ej: Av. San Martín 1234, Godoy Cruz, Mendoza"
+                  readOnly
+                  className="rounded-xl bg-stone-50 text-stone-500 cursor-default select-none"
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
