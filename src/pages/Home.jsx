@@ -9,7 +9,7 @@ import { resolveProfileRoute } from "@/lib/profileRouting";
 import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
-  ClipboardList, Calendar, IdCard, Lock, Loader2,
+  ClipboardList, Calendar, IdCard, Lock, Loader2, Stethoscope,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/api/authClient";
