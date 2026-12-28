@@ -147,10 +147,24 @@ export default function DoctorProfile() {
         // doctors table has no created_at — use direct id lookup instead of filter()
         const doc = await entities.Doctor.get(u.id);
         setDoctor(doc);
-        // Trigger-created empty row → treat as new profile
-        if (!doc.full_name && !doc.email) {
+        // Profile is complete only if public_key was generated (last step of setup)
+        if (!doc.public_key) {
           setIsNew(true);
-          setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
+          setForm((f) => ({
+            ...f,
+            full_name: doc.full_name || u.full_name || "",
+            matricula: doc.matricula || "",
+            specialty: doc.specialty || "",
+            province: doc.province || "",
+            city: doc.city || "",
+            bio: doc.bio || "",
+            phone: doc.phone || "",
+            email: doc.email || u.email,
+            photo_url: doc.photo_url || "",
+            consultation_price: doc.consultation_price || "",
+            degree_url: doc.degree_url || "",
+            specialty_diploma_url: doc.specialty_diploma_url || "",
+          }));
         } else {
           setForm({
             full_name: doc.full_name || "",
