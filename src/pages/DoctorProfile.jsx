@@ -143,47 +143,35 @@ export default function DoctorProfile() {
   useEffect(() => {
     auth.me().then(async (u) => {
       setUser(u);
+      // Setup is complete only if a doctor_ong contract exists
+      const { data: existingContracts } = await supabase
+        .from('contracts')
+        .select('id')
+        .eq('patient_id', u.id)
+        .eq('type', 'doctor_ong')
+        .limit(1);
+      const setupComplete = (existingContracts?.length ?? 0) > 0;
+      setIsNew(!setupComplete);
+
       try {
-        // doctors table has no created_at — use direct id lookup instead of filter()
         const doc = await entities.Doctor.get(u.id);
         setDoctor(doc);
-        // Profile is complete only if public_key was generated (last step of setup)
-        if (!doc.public_key) {
-          setIsNew(true);
-          setForm((f) => ({
-            ...f,
-            full_name: doc.full_name || u.full_name || "",
-            matricula: doc.matricula || "",
-            specialty: doc.specialty || "",
-            province: doc.province || "",
-            city: doc.city || "",
-            bio: doc.bio || "",
-            phone: doc.phone || "",
-            email: doc.email || u.email,
-            photo_url: doc.photo_url || "",
-            consultation_price: doc.consultation_price || "",
-            degree_url: doc.degree_url || "",
-            specialty_diploma_url: doc.specialty_diploma_url || "",
-          }));
-        } else {
-          setForm({
-            full_name: doc.full_name || "",
-            matricula: doc.matricula || "",
-            specialty: doc.specialty || "",
-            province: doc.province || "",
-            city: doc.city || "",
-            bio: doc.bio || "",
-            phone: doc.phone || "",
-            email: doc.email || u.email,
-            photo_url: doc.photo_url || "",
-            consultation_price: doc.consultation_price || "",
-            degree_url: doc.degree_url || "",
-            specialty_diploma_url: doc.specialty_diploma_url || "",
-          });
-        }
+        setForm({
+          full_name: doc.full_name || u.full_name || "",
+          matricula: doc.matricula || "",
+          specialty: doc.specialty || "",
+          province: doc.province || "",
+          city: doc.city || "",
+          bio: doc.bio || "",
+          phone: doc.phone || "",
+          email: doc.email || u.email,
+          photo_url: doc.photo_url || "",
+          consultation_price: doc.consultation_price || "",
+          degree_url: doc.degree_url || "",
+          specialty_diploma_url: doc.specialty_diploma_url || "",
+        });
       } catch {
-        // No doctor row at all
-        setIsNew(true);
+        // No doctor row yet — will be created on save
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
       }
       setLoading(false);
@@ -218,36 +206,37 @@ export default function DoctorProfile() {
         await entities.Doctor.update(doctor.id, form);
         toast({ title: "Perfil actualizado", variant: "success" });
       } else {
-        // New profile setup (trigger created empty row or no row)
+        // New profile setup
         const { publicKeyJwk, privateKeyJwk } = await generateKeyPair();
+        const partyId = doctor?.id ?? user.id;
+
+        // 1. Sign + INSERT contract first — if this fails, doctor row stays unchanged
+        const contract = await signContract({
+          contractType: "doctor_ong",
+          party: { id: partyId, ...form },
+          ong: selectedOng,
+          privateKeyJwk,
+          publicKeyJwk,
+        });
+        await entities.Contract.create(contract);
+
+        // 2. Contract saved — now update/create doctor row with public_key
         const payload = {
           ...form,
           public_key: publicKeyJwk,
           user_email: user.email,
           is_verified: false,
         };
-
         let savedDoctor;
         if (doctor) {
-          // Update the trigger-created empty row
           await entities.Doctor.update(doctor.id, payload);
           savedDoctor = { ...doctor, ...payload };
         } else {
-          // No row at all — create
           savedDoctor = await entities.Doctor.create({ ...payload, id: user.id });
         }
 
-        // Firmar el contrato de vinculación con la ONG
-        const contract = await signContract({
-          contractType: "doctor_ong",
-          party: { id: savedDoctor.id, ...form },
-          ong: selectedOng,
-          privateKeyJwk,
-          publicKeyJwk,
-        });
-        await entities.Contract.create(contract);
+        // 3. Finalise
         await saveProfileType("medico");
-
         setDoctor(savedDoctor);
         setIsNew(false);
         downloadPrivateKey(privateKeyJwk);
