@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
   User, Shield, Star, Save, Loader2, CheckCircle, AlertCircle, Trash2,
-  FileText, Clock, CheckCircle2, ChevronRight,
+  FileText, Clock, CheckCircle2, ChevronRight, Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,6 +94,9 @@ export default function Profile() {
   };
 
   const docsComplete = form.dni_front_photo && form.dni_back_photo && form.reprocann_credential;
+  // Lock based on what's SAVED in DB (patient state), not form state
+  const docLocked = !!(patient?.dni_front_photo && patient?.dni_back_photo);
+  const credLocked = !!patient?.reprocann_credential;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -218,22 +221,32 @@ export default function Profile() {
           )}
         </div>
 
+        {(docLocked || credLocked) && (
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+            <p className="text-sm text-amber-700">Los documentos guardados no pueden modificarse. Contactá a la ONG si necesitás actualizarlos.</p>
+          </div>
+        )}
+
         <div className="grid sm:grid-cols-2 gap-6">
           <DocumentUpload
             label="DNI - Frente"
             currentUrl={form.dni_front_photo}
             onUpload={(url) => updateField("dni_front_photo", url)}
+            locked={docLocked}
           />
           <DocumentUpload
             label="DNI - Dorso"
             currentUrl={form.dni_back_photo}
             onUpload={(url) => updateField("dni_back_photo", url)}
+            locked={docLocked}
           />
         </div>
         <DocumentUpload
           label="Credencial REPROCANN"
           currentUrl={form.reprocann_credential}
           onUpload={(url) => updateField("reprocann_credential", url)}
+          locked={credLocked}
         />
       </div>
 

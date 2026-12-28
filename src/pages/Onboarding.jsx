@@ -76,7 +76,7 @@ export default function Onboarding() {
     if (!user?.email) return;
     setPatientForm((f) => ({ ...f, full_name: user.full_name || "", email: user.email || "" }));
     setOngForm((f) => ({ ...f, email: user.email || "" }));
-    resolveProfileRoute(user.email).then((route) => { if (route) navigate(route); }).catch(() => {});
+    resolveProfileRoute(user.email, user.id).then((route) => { if (route) navigate(route); }).catch(() => {});
   }, [user?.email]);
 
   const toggleProduct = (p) => {
@@ -200,7 +200,7 @@ export default function Onboarding() {
     if (!user) return;
     setLoggingIn(true);
     try {
-      const route = await resolveProfileRoute(user.email);
+      const route = await resolveProfileRoute(user.email, user.id);
       if (route) {
         navigate(route);
       } else {

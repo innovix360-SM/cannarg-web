@@ -621,7 +621,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!user?.email) return;
-    resolveProfileRoute(user.email)
+    resolveProfileRoute(user.email, user.id)
       .then(async (route) => {
         if (route && route !== createPageUrl("Home")) {
           navigate(route);

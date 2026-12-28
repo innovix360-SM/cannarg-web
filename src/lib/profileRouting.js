@@ -1,18 +1,31 @@
-import { entities } from "@/api/entities"
+import { supabase } from "@/api/supabaseClient"
 import { auth } from "@/api/authClient"
 import { createPageUrl } from "@/utils"
 
-export async function resolveProfileRoute(email) {
-  const [patients, dispensaries, doctors] = await Promise.all([
-    entities.Patient.filter({ email }),
-    entities.Dispensary.filter({ email }),
-    entities.Doctor.filter({ user_email: email }),
+export async function resolveProfileRoute(email, userId) {
+  // Direct queries without ORDER BY — avoids created_at sort failure on tables missing that column
+  const patientQuery = userId
+    ? supabase.from('patients').select('id').eq('id', userId).limit(1)
+    : supabase.from('patients').select('id').eq('email', email).limit(1)
+
+  const [
+    { data: patients, error: pErr },
+    { data: dispensaries, error: dErr },
+    { data: doctors, error: docErr },
+  ] = await Promise.all([
+    patientQuery,
+    supabase.from('dispensaries').select('id').eq('email', email).limit(1),
+    supabase.from('doctors').select('id').eq('user_email', email).limit(1),
   ])
 
-  if (doctors.length > 0 && patients.length === 0 && dispensaries.length === 0) {
+  const isPatient = !pErr && (patients?.length ?? 0) > 0
+  const isDispensary = !dErr && (dispensaries?.length ?? 0) > 0
+  const isDoctor = !docErr && (doctors?.length ?? 0) > 0
+
+  if (isDoctor && !isPatient && !isDispensary) {
     return createPageUrl("DoctorDashboard")
   }
-  if (patients.length > 0 || dispensaries.length > 0) {
+  if (isPatient || isDispensary) {
     return createPageUrl("Home")
   }
   return null
