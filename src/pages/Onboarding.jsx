@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
+import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck, ChevronDown, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DocumentUpload from "../components/profile/DocumentUpload";
 import { resolveProfileRoute, saveProfileType } from "@/lib/profileRouting";
+import { auth } from "@/api/authClient";
 import { buildFormularioText, buildCesionText, buildConsentimientoBilateralText } from "@/lib/contracts";
 
 const PROVINCES = [
@@ -41,19 +43,26 @@ export default function Onboarding() {
 
   const [patientForm, setPatientForm] = useState({
     full_name: "", dni_number: "", phone: "", email: "",
+    password: "", confirmPw: "",
     province: programa === "mendocann" ? "Mendoza" : "", city: "",
+    domicilio_real: "",
     date_of_birth: "", medical_condition: "",
+    cobertura_salud: "",
     dni_front_photo: "", dni_back_photo: "",
     reprocann_credential: "", reprocann_number: "",
     mendocann_number: "", mendocann_credential: "",
     programa: programa || "libre",
     ong_domicilio: "RUTA NAC. 40 KM 3344, CAPDEVILLA, LAS HERAS, MENDOZA",
-    membership_tier: "",
+    membership_tier: null,
   });
+  const [signupError, setSignupError] = useState("");
 
   const [ongForm, setOngForm] = useState({
     name: "", description: "", address: "", province: "", city: "",
     phone: "", email: "",
+    director_medico: "",
+    responsable_tecnico: "",
+    domicilios_cultivo: 1,
     products_available: [],
     estatuto_url: "",
     dni_autoridad_url: "",
@@ -77,26 +86,57 @@ export default function Onboarding() {
     }));
   };
 
+  const handleNextToContratos = async () => {
+    setSignupError("");
+    if (user) { setStep("contratos"); return; }
+    if (!patientForm.email) { setSignupError("Ingresá tu email."); return; }
+    if (patientForm.password.length < 6) { setSignupError("La contraseña debe tener al menos 6 caracteres."); return; }
+    if (patientForm.password !== patientForm.confirmPw) { setSignupError("Las contraseñas no coinciden."); return; }
+    setSaving(true);
+    try {
+      await auth.register(patientForm.email, patientForm.password, patientForm.full_name);
+      setStep("contratos");
+    } catch (err) {
+      const msg = err.message || "";
+      if (msg.includes("already registered") || msg.includes("already been registered") || msg.includes("User already registered")) {
+        setSignupError("Ya existe una cuenta con ese email. Usá 'Ya tengo cuenta' para ingresar.");
+      } else {
+        setSignupError(err.message || "Error al crear la cuenta. Intentá de nuevo.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSavePatient = async () => {
     setSaving(true);
     try {
-      const { province, ...patientRest } = patientForm;
-      const created = await entities.Patient.create({
-        ...patientRest,
-        id: user.id,
-        provincia: province,
-        points: 0,
-        is_verified: false,
-      });
+      const { province, password, confirmPw, ...patientRest } = patientForm;
+      try {
+        await entities.Patient.create({
+          ...patientRest,
+          id: user.id,
+          provincia: province,
+          points: 0,
+          is_verified: false,
+          status: 'pending_approval',
+        });
+      } catch (createErr) {
+        // If the row was inserted but SELECT was blocked by RLS, verify the row exists
+        const { data: existing } = await supabase.from('patients').select('id').eq('id', user.id).maybeSingle();
+        if (!existing) throw createErr;
+        // Row exists — INSERT succeeded, SELECT was just blocked; continue
+      }
       await saveProfileType("paciente");
 
       // Persist the accepted contracts
       const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: null };
       const now = new Date().toISOString();
-      const patientData = { ...patientForm, id: created.id };
+      const patientId = user.id; // we always pass id: user.id to create()
+      const patientData = { ...patientForm, id: patientId };
       await Promise.all([
         entities.Contract.create({
-          patient_id: created.id,
+          patient_id: patientId,
           type: "formulario_incorporacion",
           party_name: patientForm.full_name,
           party_email: patientForm.email || user?.email,
@@ -107,7 +147,7 @@ export default function Onboarding() {
           status: "signed",
         }),
         entities.Contract.create({
-          patient_id: created.id,
+          patient_id: patientId,
           type: "cesion_derechos",
           party_name: patientForm.full_name,
           party_email: patientForm.email || user?.email,
@@ -118,7 +158,7 @@ export default function Onboarding() {
           status: "signed",
         }),
         entities.Contract.create({
-          patient_id: created.id,
+          patient_id: patientId,
           type: "consentimiento_bilateral",
           party_name: patientForm.full_name,
           party_email: patientForm.email || user?.email,
@@ -130,9 +170,9 @@ export default function Onboarding() {
         }),
       ]);
 
-      // El trigger genera el affiliate_number; lo buscamos en el registro creado
-      const records = await entities.Patient.filter({ email: patientForm.email || user?.email });
-      const num = records[0]?.affiliate_number || created?.affiliate_number || null;
+      // El trigger genera el affiliate_number; lo buscamos por id
+      const { data: patientRow } = await supabase.from('patients').select('affiliate_number').eq('id', user.id).maybeSingle();
+      const num = patientRow?.affiliate_number || null;
       setAffiliateNumber(num);
       setStep("success");
     } catch (err) {
@@ -353,6 +393,15 @@ export default function Onboarding() {
                 <label className="text-sm font-medium text-stone-700">Teléfono</label>
                 <Input value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="rounded-xl" />
               </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Cobertura de salud</label>
+                <Input
+                  value={patientForm.cobertura_salud}
+                  onChange={(e) => setPatientForm({ ...patientForm, cobertura_salud: e.target.value })}
+                  className="rounded-xl"
+                  placeholder="Ej: OSEP, PAMI, prepaga, sin cobertura"
+                />
+              </div>
               {/* Program-specific credential field */}
               {isMendocann ? (
                 <div className="space-y-1.5">
@@ -402,6 +451,15 @@ export default function Onboarding() {
                 <Input value={patientForm.city} onChange={(e) => setPatientForm({ ...patientForm, city: e.target.value })} className="rounded-xl" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-sm font-medium text-stone-700">Domicilio real del paciente</label>
+                <Input
+                  value={patientForm.domicilio_real}
+                  onChange={(e) => setPatientForm({ ...patientForm, domicilio_real: e.target.value })}
+                  placeholder="Ej: Av. San Martín 1234, Godoy Cruz, Mendoza"
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-sm font-medium text-stone-700">Domicilio fijo de la ONG (donde se cultivará)</label>
                 <Input
                   value={patientForm.ong_domicilio}
@@ -448,16 +506,58 @@ export default function Onboarding() {
               )}
             </div>
 
+            {/* Account creation — only shown when not yet authenticated */}
+            {!user && (
+              <div className="border-t border-stone-100 pt-5 space-y-4">
+                <p className="text-sm font-semibold text-stone-700">Creá tu cuenta</p>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="text-sm font-medium text-stone-700">Email *</label>
+                    <Input
+                      type="email"
+                      value={patientForm.email}
+                      onChange={(e) => setPatientForm({ ...patientForm, email: e.target.value })}
+                      placeholder="tu@email.com"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-stone-700">Contraseña *</label>
+                    <Input
+                      type="password"
+                      value={patientForm.password}
+                      onChange={(e) => setPatientForm({ ...patientForm, password: e.target.value })}
+                      placeholder="Mínimo 6 caracteres"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-stone-700">Confirmar contraseña *</label>
+                    <Input
+                      type="password"
+                      value={patientForm.confirmPw}
+                      onChange={(e) => setPatientForm({ ...patientForm, confirmPw: e.target.value })}
+                      placeholder="Repetí la contraseña"
+                      className="rounded-xl"
+                    />
+                  </div>
+                </div>
+                {signupError && (
+                  <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{signupError}</p>
+                )}
+              </div>
+            )}
+
             <p className="text-xs text-stone-400 text-center">
               A continuación deberás leer y aceptar los contratos de adhesión.
             </p>
             <Button
-              onClick={() => setStep("contratos")}
-              disabled={!patientForm.full_name || !patientForm.dni_number}
+              onClick={handleNextToContratos}
+              disabled={saving || !patientForm.full_name || !patientForm.dni_number}
               className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base gap-2"
             >
-              <ArrowRight className="w-4 h-4" />
-              Revisar contratos
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+              {user ? "Revisar contratos" : "Crear cuenta y revisar contratos"}
             </Button>
           </div>
         </div>
@@ -619,6 +719,39 @@ export default function Onboarding() {
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-stone-700">Email de contacto</label>
                 <Input value={ongForm.email} onChange={(e) => setOngForm({ ...ongForm, email: e.target.value })} className="rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Director/a Médico/a</label>
+                <Input
+                  value={ongForm.director_medico}
+                  onChange={(e) => setOngForm({ ...ongForm, director_medico: e.target.value })}
+                  className="rounded-xl"
+                  placeholder="Nombre completo — se agregará cuando esté disponible"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">Responsable Técnico</label>
+                <Input
+                  value={ongForm.responsable_tecnico}
+                  onChange={(e) => setOngForm({ ...ongForm, responsable_tecnico: e.target.value })}
+                  className="rounded-xl"
+                  placeholder="Nombre completo — se agregará cuando esté disponible"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-stone-700">N° de domicilios de cultivo</label>
+                <Select
+                  value={String(ongForm.domicilios_cultivo)}
+                  onValueChange={(v) => setOngForm({ ...ongForm, domicilios_cultivo: Number(v) })}
+                >
+                  <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 domicilio</SelectItem>
+                    <SelectItem value="2">2 domicilios</SelectItem>
+                    <SelectItem value="3">3 domicilios (máximo legal)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-stone-400">Res. 1780/2025 permite máximo 3 domicilios de cultivo por ONG.</p>
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-stone-700">Provincia</label>

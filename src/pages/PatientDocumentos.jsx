@@ -210,8 +210,12 @@ export default function PatientDocumentos() {
   useEffect(() => {
     auth.me().then(async (u) => {
       setUser(u);
-      const patients = await entities.Patient.filter({ email: u.email });
-      if (patients[0]) setPatient(patients[0]);
+      try {
+        const p = await entities.Patient.get(u.id);
+        setPatient(p);
+      } catch {
+        // no patient row yet
+      }
     }).catch(() => {});
   }, []);
 

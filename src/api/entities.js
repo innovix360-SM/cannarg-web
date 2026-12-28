@@ -52,6 +52,7 @@ function makeAdapter(table) {
       const { data, error } = await supabase
         .from(table).insert(payload).select().single()
       if (error) throw error
+      if (!data) throw new Error(`${table}: insert succeeded but select returned null (RLS?)`)
       return data
     },
     async update(id, payload) {

@@ -46,11 +46,18 @@ export default function Profile() {
   useEffect(() => {
     auth.me().then(async (u) => {
       setUser(u);
-      const patients = await entities.Patient.filter({ email: u.email });
-      if (patients.length > 0) {
-        setPatient(patients[0]);
-        setForm((prev) => ({ ...prev, ...patients[0] }));
-      } else {
+      try {
+        const p = await entities.Patient.get(u.id);
+        // row exists but may be empty (trigger-created) — treat as new if no key data
+        if (!p.full_name && !p.email) {
+          setIsNew(true);
+          setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email || "" }));
+          setPatient(p); // keep the row reference for update
+        } else {
+          setPatient(p);
+          setForm((prev) => ({ ...prev, ...p }));
+        }
+      } catch {
         setIsNew(true);
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email || "" }));
       }
@@ -65,13 +72,13 @@ export default function Profile() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (isNew) {
+      if (isNew && !patient) {
         const created = await entities.Patient.create({ ...form, points: 0, is_verified: false });
         setPatient(created);
-        setIsNew(false);
       } else {
-        await entities.Patient.update(patient.id, form);
+        await entities.Patient.update(patient.id, { ...form, points: patient?.points ?? 0, is_verified: patient?.is_verified ?? false });
       }
+      setIsNew(false);
     },
     onSuccess: () => toast.success("Perfil guardado correctamente"),
   });

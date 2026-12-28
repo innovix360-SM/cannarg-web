@@ -8,7 +8,8 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
   ArrowLeft, MapPin, Phone, Mail, Flower2, Droplets, Cookie,
-  ThumbsUp, ThumbsDown, Send, ShoppingBag, Star, MessageCircle
+  ThumbsUp, ThumbsDown, Send, ShoppingBag, Star, MessageCircle,
+  ShieldCheck, CalendarClock, ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -327,6 +328,74 @@ export default function DispensaryDetail() {
               </a>
             )}
           </div>
+
+          {/* Habilitaciones */}
+          {dispensary.licencias?.length > 0 && (
+            <div className="bg-white rounded-2xl border border-stone-200/60 p-6 shadow-sm space-y-3">
+              <div className="flex items-center gap-2 mb-1">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <h3 className="font-semibold text-stone-900">Habilitaciones vigentes</h3>
+              </div>
+              <div className="space-y-3">
+                {dispensary.licencias.map((lic, i) => {
+                  const vence = lic.vence ? new Date(lic.vence) : null;
+                  const diasRestantes = vence ? Math.ceil((vence - new Date()) / (1000 * 60 * 60 * 24)) : null;
+                  const color = diasRestantes === null ? "emerald"
+                    : diasRestantes > 180 ? "emerald"
+                    : diasRestantes > 60 ? "amber"
+                    : "red";
+                  return (
+                    <div key={i} className={`rounded-xl border p-3 space-y-1 ${
+                      color === "emerald" ? "border-emerald-100 bg-emerald-50/50"
+                      : color === "amber" ? "border-amber-100 bg-amber-50/50"
+                      : "border-red-100 bg-red-50/50"
+                    }`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-semibold text-stone-700 leading-snug">{lic.tipo}</p>
+                        <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-full ${
+                          color === "emerald" ? "bg-emerald-100 text-emerald-700"
+                          : color === "amber" ? "bg-amber-100 text-amber-700"
+                          : "bg-red-100 text-red-700"
+                        }`}>
+                          {lic.estado ?? "vigente"}
+                        </span>
+                      </div>
+                      {lic.numero && (
+                        <p className="text-xs text-stone-500 font-mono break-all">{lic.numero}</p>
+                      )}
+                      {lic.cuit && (
+                        <p className="text-xs text-stone-400">CUIT: {lic.cuit}</p>
+                      )}
+                      {lic.descripcion && (
+                        <p className="text-xs text-stone-500 leading-relaxed">{lic.descripcion}</p>
+                      )}
+                      {vence && (
+                        <div className="flex items-center gap-1 text-xs text-stone-400 pt-0.5">
+                          <CalendarClock className="w-3 h-3" />
+                          Vence: {vence.toLocaleDateString("es-AR")}
+                          {diasRestantes !== null && diasRestantes <= 180 && (
+                            <span className={`font-medium ${color === "amber" ? "text-amber-600" : "text-red-600"}`}>
+                              ({diasRestantes}d restantes)
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {dispensary.director_medico && (
+                <p className="text-xs text-stone-500 pt-1">
+                  <span className="font-medium">Director Médico:</span> {dispensary.director_medico}
+                </p>
+              )}
+              {dispensary.responsable_tecnico && (
+                <p className="text-xs text-stone-500">
+                  <span className="font-medium">Responsable Técnico:</span> {dispensary.responsable_tecnico}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

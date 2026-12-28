@@ -10,6 +10,7 @@ import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
   ClipboardList, Calendar, IdCard, Lock, Loader2, Stethoscope, Phone,
+  ShieldCheck, Award, BadgeCheck, Building2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/api/authClient";
@@ -519,6 +520,80 @@ function GELanding({ navigate }) {
         <p className="mt-14 text-white/20 text-xs text-center">
           Ley 27.350 · Cannabis medicinal · Mendoza, Argentina
         </p>
+      </div>
+
+      {/* Certifications / Habilitaciones */}
+      <div className="relative w-full border-t border-white/[0.06] py-16 px-4">
+        <div className="max-w-3xl mx-auto">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <ShieldCheck className="w-4 h-4 text-amber-400/60" />
+            <p className="text-xs font-semibold tracking-widest uppercase text-amber-400/60">Habilitaciones vigentes</p>
+          </div>
+          <p className="text-center text-white/25 text-xs mb-10">
+            Gran Espíritu opera bajo cumplimiento normativo completo a nivel nacional y provincial.
+          </p>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+
+            {/* Ministerio de Salud */}
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 flex gap-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <Building2 className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-emerald-400 mb-0.5">Ministerio de Salud de la Nación</p>
+                <p className="text-sm font-medium text-white/80 leading-snug">Organizaciones de la Sociedad Civil Vinculadas a la Salud</p>
+                <p className="text-xs text-white/35 mt-1.5">Legajo RL-2022-102702944</p>
+              </div>
+            </div>
+
+            {/* INASE */}
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 flex gap-4">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <Award className="w-5 h-5 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-amber-400 mb-0.5">INASE</p>
+                <p className="text-sm font-medium text-white/80 leading-snug">Registro Nacional de Comercio y Fiscalización de Semillas</p>
+                <p className="text-xs text-white/35 mt-1.5">N° 13259/A · Vence 31/03/2027</p>
+              </div>
+            </div>
+
+            {/* REPROCANN */}
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 flex gap-4">
+              <div className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <BadgeCheck className="w-5 h-5 text-violet-400" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-violet-400 mb-0.5">REPROCANN — Nación</p>
+                <p className="text-sm font-medium text-white/80 leading-snug">Programa Nacional de Cannabis Medicinal</p>
+                <p className="text-xs text-white/35 mt-1.5">Ley 27.350 · Res. 2654/2022</p>
+              </div>
+            </div>
+
+            {/* REPRO-MENDOZA */}
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 flex gap-4">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <ShieldCheck className="w-5 h-5 text-sky-400" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-sky-400 mb-0.5">REPRO-MENDOZA — Provincia</p>
+                <p className="text-sm font-medium text-white/80 leading-snug">Registro Provincial de Cannabis Medicinal</p>
+                <p className="text-xs text-white/35 mt-1.5">Res. Ministerial 151/2026 · Mendoza</p>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Partner note */}
+          <div className="mt-8 flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] rounded-xl px-5 py-4">
+            <Leaf className="w-4 h-4 text-white/25 shrink-0" />
+            <p className="text-xs text-white/30 leading-relaxed">
+              Producción, banco de semillas e investigación realizados por <span className="text-white/50">Cultivando Conciencias</span>,
+              entidad habilitada por ARICCAME con licencias industriales, agrícolas y de propagación de cannabis (Resols. 2025-25, 2025-42, 2026-201).
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -11,10 +11,20 @@ import { createPageUrl } from "@/utils";
 import {
   Loader2, Calendar, CalendarDays, Clock, CheckCircle2, FileText,
   Stethoscope, ChevronRight, PenLine, Upload, Users, KeyRound,
-  ChevronDown, ChevronUp, Phone, Mail, ArrowRight,
+  ChevronDown, ChevronUp, Phone, Mail, ArrowRight, Leaf,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { truncateHash, importPrivateKey, readJsonFile } from "@/lib/reprocannCrypto";
 import { countersignDocument } from "@/lib/contracts";
+
+const EMPTY_PRESCRIPTION = {
+  historia_clinica: "", patologia: "", tratamientos_previos: "", justificacion: "",
+  descripcion_tratamiento: "", dosis: "", concentracion_thc: "", ratio: "",
+  frecuencia: "", duracion: "", beneficios: "", consecuencias_denegacion: "", riesgos: "",
+  plantas_autorizadas: "", superficie_m2: "", domicilio_cultivo: "",
+};
 
 // ── Pending verification screen ───────────────────────────────────────────────
 function DoctorPendingScreen({ doctor }) {
@@ -182,6 +192,86 @@ function TurnosTab({ doctor }) {
   );
 }
 
+// ── Prescription form (inside each contract card) ────────────────────────────
+function PrescriptionForm({ value, onChange }) {
+  const set = (k, v) => onChange({ ...value, [k]: v });
+  const field = (label, key, type = "input", required = false, placeholder = "") => (
+    <div className="space-y-1">
+      <label className="text-xs font-medium text-stone-600">
+        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+      </label>
+      {type === "textarea"
+        ? <Textarea value={value[key]} onChange={e => set(key, e.target.value)} rows={3}
+            placeholder={placeholder} className="rounded-xl text-sm resize-none" />
+        : <Input value={value[key]} onChange={e => set(key, e.target.value)}
+            placeholder={placeholder} className="rounded-xl h-9 text-sm" />
+      }
+    </div>
+  );
+
+  return (
+    <div className="space-y-5 pt-4">
+      {/* Historia clínica */}
+      <div className="space-y-3">
+        <p className="text-xs font-bold text-stone-500 uppercase tracking-widest">Historia clínica</p>
+        {field("Resumen de historia clínica", "historia_clinica", "textarea", true, "Antecedentes relevantes del paciente...")}
+        {field("Diagnóstico / patología y evolución", "patologia", "textarea", true, "Naturaleza de la patología y su evolución (cláusula SEGUNDO del consentimiento)...")}
+        {field("Tratamientos previos", "tratamientos_previos", "textarea", false, "Tratamientos intentados antes de indicar cannabis medicinal...")}
+        {field("Justificación del cannabis como alternativa terapéutica", "justificacion", "textarea", true, "Fundamento clínico y científico de la indicación...")}
+      </div>
+
+      {/* Tratamiento propuesto */}
+      <div className="space-y-3">
+        <p className="text-xs font-bold text-stone-500 uppercase tracking-widest">Tratamiento propuesto (cláusula TERCERO)</p>
+        {field("Descripción del tratamiento propuesto", "descripcion_tratamiento", "textarea", true, "En qué consiste el procedimiento y cómo se llevará a cabo...")}
+        <div className="grid grid-cols-2 gap-3">
+          {field("Dosis", "dosis", "input", true, "Ej: 5 gotas, 3 veces/día")}
+          {field("Concentración THC", "concentracion_thc", "input", true, "Ej: 3%")}
+          {field("Ratio CBD:THC", "ratio", "input", false, "Ej: 20:1")}
+          {field("Frecuencia de analítica", "frecuencia", "input", false, "Ej: semestral")}
+          {field("Duración del tratamiento", "duracion", "input", false, "Ej: 6 meses, indefinido")}
+        </div>
+        {field("Beneficios razonables esperados", "beneficios", "textarea", true, "Beneficios que el tratamiento debería traer conforme la patología...")}
+        {field("Consecuencias de la denegación del paciente", "consecuencias_denegacion", "textarea", true, "Qué consecuencias tendrá el paciente si se niega a recibir el tratamiento...")}
+        {field("Riesgos, complicaciones y efectos adversos", "riesgos", "textarea", true, "Todos los riesgos que pueda tener el paciente al recibir el tratamiento...")}
+      </div>
+
+      {/* Autorización de cultivo */}
+      <div className="space-y-3">
+        <p className="text-xs font-bold text-stone-500 uppercase tracking-widest">Autorización de cultivo</p>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-stone-600">N° de plantas autorizadas (1–9)<span className="text-red-500 ml-0.5">*</span></label>
+          <Select value={value.plantas_autorizadas} onValueChange={v => set("plantas_autorizadas", v)}>
+            <SelectTrigger className="rounded-xl h-9 text-sm"><SelectValue placeholder="Seleccioná" /></SelectTrigger>
+            <SelectContent>
+              {[1,2,3,4,5,6,7,8,9].map(n => <SelectItem key={n} value={String(n)}>{n} planta{n > 1 ? "s" : ""}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {field("Superficie autorizada (m²)", "superficie_m2", "input", false, "Ej: 6")}
+          {field("Domicilio de cultivo", "domicilio_cultivo", "input", false, "Dirección donde se cultivará")}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function isPrescriptionComplete(p) {
+  return !!(
+    p.historia_clinica?.trim() &&
+    p.patologia?.trim() &&
+    p.justificacion?.trim() &&
+    p.descripcion_tratamiento?.trim() &&
+    p.dosis?.trim() &&
+    p.concentracion_thc?.trim() &&
+    p.beneficios?.trim() &&
+    p.consecuencias_denegacion?.trim() &&
+    p.riesgos?.trim() &&
+    p.plantas_autorizadas
+  );
+}
+
 // ── Bilateral countersign tab ─────────────────────────────────────────────────
 function FirmarTab({ doctor }) {
   const { toast } = useToast();
@@ -189,13 +279,26 @@ function FirmarTab({ doctor }) {
   const [privateKey, setPrivateKey] = useState(null);
   const [signingId, setSigningId] = useState(null);
   const [expanded, setExpanded] = useState(null);
+  const [prescriptions, setPrescriptions] = useState({});
 
   const { data: pending = [], isLoading } = useQuery({
     queryKey: ["pending-bilateral", doctor?.id],
-    queryFn: () => entities.Contract.filter({ type: "consentimiento_bilateral", status: "pending_countersign" }),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('contracts')
+        .select('*, patients(full_name, dni_number, city, province, affiliate_number, medical_condition, programa, cobertura_salud)')
+        .eq('type', 'consentimiento_bilateral')
+        .eq('status', 'pending_countersign')
+        .order('signed_at', { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
     enabled: !!doctor,
     refetchInterval: 30000,
   });
+
+  const getPrescription = (id) => prescriptions[id] ?? { ...EMPTY_PRESCRIPTION };
+  const setPrescription = (id, val) => setPrescriptions(prev => ({ ...prev, [id]: val }));
 
   const handleLoadKey = async (e) => {
     const file = e.target.files[0];
@@ -212,12 +315,19 @@ function FirmarTab({ doctor }) {
   };
 
   const handleCountersign = async (contract) => {
+    const prescription = getPrescription(contract.id);
+    if (!isPrescriptionComplete(prescription)) {
+      toast({ title: "Formulario incompleto", description: "Completá todos los campos requeridos antes de firmar.", variant: "destructive" });
+      return;
+    }
     setSigningId(contract.id);
     try {
-      const patch = await countersignDocument({ contract, doctor, privateKeyJwk: privateKey });
+      const patient = contract.patients || { full_name: contract.party_name, dni_number: '' };
+      const ong = { name: contract.ong_name };
+      const patch = await countersignDocument({ contract, doctor, privateKeyJwk: privateKey, prescription, patient, ong });
       await entities.Contract.update(contract.id, patch);
       qc.invalidateQueries({ queryKey: ["pending-bilateral"] });
-      toast({ title: "Consentimiento firmado", description: `Paciente: ${contract.party_name}` });
+      toast({ title: "Consentimiento firmado ✓", description: `Paciente: ${contract.party_name}` });
     } catch (err) {
       toast({ title: "Error al firmar", description: err.message, variant: "destructive" });
     } finally {
@@ -229,6 +339,7 @@ function FirmarTab({ doctor }) {
 
   return (
     <div className="space-y-5">
+      {/* Key upload */}
       <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
         <div className="flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-stone-500" />
@@ -242,8 +353,7 @@ function FirmarTab({ doctor }) {
         {!privateKey ? (
           <label className="flex items-center gap-2 cursor-pointer w-fit">
             <div className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white text-sm font-medium rounded-xl transition-colors">
-              <Upload className="w-4 h-4" />
-              Cargar clave privada
+              <Upload className="w-4 h-4" /> Cargar clave privada
             </div>
             <input type="file" accept=".json" onChange={handleLoadKey} className="hidden" />
           </label>
@@ -262,37 +372,80 @@ function FirmarTab({ doctor }) {
       {pending.length === 0 ? (
         <div className="text-center py-10 text-stone-400 text-sm">No hay consentimientos pendientes de firma</div>
       ) : (
-        <div className="space-y-3">
-          {pending.map((c) => (
-            <div key={c.id} className="bg-white rounded-2xl border border-violet-200 overflow-hidden">
-              <div className="p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
-                  <Users className="w-5 h-5 text-violet-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-stone-900 truncate">{c.party_name}</p>
-                  <p className="text-xs text-stone-500 font-mono">{c.document_hash ? truncateHash(c.document_hash, 12, 8) : "—"}</p>
-                  <p className="text-xs text-stone-400">{c.signed_at ? new Date(c.signed_at).toLocaleDateString("es-AR", { dateStyle: "long" }) : "—"}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button onClick={() => setExpanded(expanded === c.id ? null : c.id)} className="p-2 rounded-lg hover:bg-stone-100">
-                    {expanded === c.id ? <ChevronUp className="w-4 h-4 text-stone-400" /> : <ChevronDown className="w-4 h-4 text-stone-400" />}
-                  </button>
-                  <Button size="sm" onClick={() => handleCountersign(c)} disabled={!privateKey || signingId === c.id}
-                    className="bg-violet-600 hover:bg-violet-700 text-white">
-                    {signingId === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : "Firmar"}
-                  </Button>
-                </div>
+        <div className="space-y-4">
+          {pending.map((c) => {
+            const presc = getPrescription(c.id);
+            const complete = isPrescriptionComplete(presc);
+            const isOpen = expanded === c.id;
+            const pat = c.patients;
+            const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
+
+            return (
+              <div key={c.id} className="bg-white rounded-2xl border border-violet-200 overflow-hidden">
+                {/* Header */}
+                <button className="w-full p-4 flex items-center gap-3 text-left" onClick={() => setExpanded(isOpen ? null : c.id)}>
+                  <div className="w-10 h-10 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5 text-violet-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-stone-900">{c.party_name}</p>
+                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                      {pat?.affiliate_number && <span className="text-xs font-mono text-stone-400">{pat.affiliate_number}</span>}
+                      {pat?.programa && <span className="text-xs text-violet-600 font-medium">{PROGRAM_LABEL[pat.programa] ?? pat.programa}</span>}
+                      <span className="text-xs text-stone-400">{c.signed_at ? new Date(c.signed_at).toLocaleDateString("es-AR") : "—"}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {complete && <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">Listo</span>}
+                    {isOpen ? <ChevronUp className="w-4 h-4 text-stone-400" /> : <ChevronDown className="w-4 h-4 text-stone-400" />}
+                  </div>
+                </button>
+
+                {/* Expanded: prescription form */}
+                {isOpen && (
+                  <div className="border-t border-stone-100 px-4 pb-6 space-y-4">
+                    {/* Patient summary */}
+                    {pat && (
+                      <div className="bg-stone-50 rounded-xl p-3 mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-stone-600">
+                        <span><span className="font-medium">Paciente:</span> {pat.full_name}</span>
+                        {pat.dni_number && <span><span className="font-medium">DNI:</span> {pat.dni_number}</span>}
+                        {pat.cobertura_salud && <span><span className="font-medium">Cobertura:</span> {pat.cobertura_salud}</span>}
+                        {pat.medical_condition && <span className="col-span-2"><span className="font-medium">Condición:</span> {pat.medical_condition}</span>}
+                      </div>
+                    )}
+
+                    {/* Prescription form */}
+                    <div className="bg-violet-50/50 rounded-2xl border border-violet-100 p-4">
+                      <p className="text-xs font-bold text-violet-700 uppercase tracking-widest mb-1">Formulario médico — Res. 1780/2025</p>
+                      <p className="text-xs text-stone-500 mb-3">Completá estos datos para generar el consentimiento informado definitivo antes de firmarlo.</p>
+                      <PrescriptionForm value={presc} onChange={v => setPrescription(c.id, v)} />
+                    </div>
+
+                    {/* Sign button */}
+                    <div className="flex flex-col gap-2 pt-1">
+                      {!complete && (
+                        <p className="text-xs text-amber-600 text-center">Completá los campos requeridos (*) para habilitar la firma.</p>
+                      )}
+                      <Button
+                        onClick={() => handleCountersign(c)}
+                        disabled={!privateKey || !complete || signingId === c.id}
+                        className="w-full h-11 bg-violet-600 hover:bg-violet-700 text-white gap-2"
+                      >
+                        {signingId === c.id
+                          ? <Loader2 className="w-4 h-4 animate-spin" />
+                          : <FileText className="w-4 h-4" />
+                        }
+                        Firmar consentimiento
+                      </Button>
+                      {!privateKey && (
+                        <p className="text-xs text-stone-400 text-center">Cargá tu clave privada primero.</p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-              {expanded === c.id && (
-                <div className="border-t border-stone-100 px-4 pb-4">
-                  <pre className="text-xs text-stone-600 whitespace-pre-wrap font-sans leading-relaxed bg-stone-50 rounded-xl p-3 max-h-56 overflow-y-auto mt-3">
-                    {c.document_text}
-                  </pre>
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

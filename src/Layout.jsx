@@ -107,15 +107,15 @@ export default function Layout({ children, currentPageName }) {
       `}</style>
 
       {/* ── Top Header ── */}
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-stone-200/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <header className="sticky top-0 z-50 border-b border-white/[0.08]" style={{ background: "#082518" }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4" style={{ minHeight: "64px" }}>
 
           {/* Left: back arrow (mobile sub-pages) OR logo */}
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-2 shrink-0">
             {isSubPage && (
               <button
                 onClick={() => navigate(-1)}
-                className="md:hidden flex items-center gap-1 text-stone-600 hover:text-stone-900 shrink-0 select-none"
+                className="md:hidden flex items-center gap-1 text-white/50 hover:text-white/90 shrink-0 select-none transition-colors"
                 aria-label="Volver"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -125,23 +125,25 @@ export default function Layout({ children, currentPageName }) {
               <img
                 src="/logo-gran-espiritu.png"
                 alt="Gran Espíritu"
-                className="h-10 w-auto"
+                className="h-14 w-auto"
                 draggable={false}
               />
             </Link>
           </div>
 
-          {/* Desktop nav — se muestra solo cuando ya se conoce el rol */}
+          {/* Desktop nav — centro */}
           {isDoctor !== null && (
-            <nav className="hidden md:flex order-last basis-full items-center gap-1 justify-center flex-wrap pt-1">
+            <nav className="hidden md:flex flex-1 items-center gap-0.5 justify-center">
               {(isDoctor ? DOCTOR_NAV_ITEMS : NAV_ITEMS).map(({ name, page, icon: Icon }) => {
                 const isActive = currentPageName === page;
                 return (
                   <Link
                     key={page}
                     to={createPageUrl(page)}
-                    className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
-                      ${isActive ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
+                    className={`select-none flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150
+                      ${isActive
+                        ? "bg-amber-500/15 text-amber-400 border border-amber-500/20"
+                        : "text-white/50 hover:text-white/90 hover:bg-white/[0.07]"}`}
                   >
                     <Icon className="w-4 h-4" />
                     {name}
@@ -151,8 +153,8 @@ export default function Layout({ children, currentPageName }) {
               {!isDoctor && user?.role === "admin" && (
                 <Link
                   to={createPageUrl("AdminPanel")}
-                  className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
-                    ${currentPageName === "AdminPanel" ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
+                  className={`select-none flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150
+                    ${currentPageName === "AdminPanel" ? "bg-amber-500/15 text-amber-400 border border-amber-500/20" : "text-white/50 hover:text-white/90 hover:bg-white/[0.07]"}`}
                 >
                   <Shield className="w-4 h-4" />
                   Admin
@@ -161,8 +163,8 @@ export default function Layout({ children, currentPageName }) {
               {!isDoctor && user?.role === "admin" && (
                 <Link
                   to={createPageUrl("AdminContracts")}
-                  className={`select-none flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150
-                    ${currentPageName === "AdminContracts" ? "bg-emerald-50 text-emerald-700" : "text-stone-500 hover:text-stone-900 hover:bg-stone-100"}`}
+                  className={`select-none flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150
+                    ${currentPageName === "AdminContracts" ? "bg-amber-500/15 text-amber-400 border border-amber-500/20" : "text-white/50 hover:text-white/90 hover:bg-white/[0.07]"}`}
                 >
                   <FileSignature className="w-4 h-4" />
                   Contratos
@@ -171,19 +173,18 @@ export default function Layout({ children, currentPageName }) {
             </nav>
           )}
 
-          {/* Right: user info + logout (desktop) / hamburger for extra items (mobile) */}
+          {/* Right: user info + logout */}
           <div className="flex items-center gap-2 shrink-0">
             {user && (
               <div className="hidden md:flex items-center gap-2">
-                <span className="text-sm text-stone-500">{user.full_name || user.email}</span>
-                <Button variant="ghost" size="icon" onClick={handleLogout} className="text-stone-400 select-none">
+                <span className="text-sm text-white/40 max-w-[140px] truncate">{user.full_name || user.email}</span>
+                <button onClick={handleLogout} className="p-2 rounded-xl text-white/35 hover:text-white/80 hover:bg-white/[0.07] transition-all select-none">
                   <LogOut className="w-4 h-4" />
-                </Button>
+                </button>
               </div>
             )}
-            {/* Mobile: extra menu for pages not in bottom tabs */}
             <button
-              className="md:hidden p-2 rounded-xl hover:bg-stone-100 transition-colors select-none"
+              className="md:hidden p-2 rounded-xl text-white/50 hover:text-white/90 hover:bg-white/[0.07] transition-all select-none"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -192,7 +193,7 @@ export default function Layout({ children, currentPageName }) {
         </div>
       </header>
 
-      {/* ── Mobile slide-down menu (extra pages + logout) ── */}
+      {/* ── Mobile slide-down menu ── */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -201,7 +202,8 @@ export default function Layout({ children, currentPageName }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
-            className="md:hidden fixed inset-x-0 top-14 z-40 bg-white/96 backdrop-blur-xl border-b border-stone-200 shadow-lg"
+            className="md:hidden fixed inset-x-0 top-16 z-40 backdrop-blur-xl border-b border-white/[0.08] shadow-2xl"
+            style={{ background: "#082518" }}
           >
             <nav className="flex flex-col p-3 gap-1">
               {!isDoctor && user?.role === "admin" && (
@@ -209,7 +211,7 @@ export default function Layout({ children, currentPageName }) {
                   to={createPageUrl("AdminPanel")}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all
-                    ${currentPageName === "AdminPanel" ? "bg-emerald-50 text-emerald-700" : "text-stone-600 hover:bg-stone-50"}`}
+                    ${currentPageName === "AdminPanel" ? "bg-amber-500/15 text-amber-400" : "text-white/60 hover:text-white hover:bg-white/[0.07]"}`}
                 >
                   <Shield className="w-4 h-4" />
                   Admin
@@ -220,7 +222,7 @@ export default function Layout({ children, currentPageName }) {
                   to={createPageUrl("AdminContracts")}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all
-                    ${currentPageName === "AdminContracts" ? "bg-emerald-50 text-emerald-700" : "text-stone-600 hover:bg-stone-50"}`}
+                    ${currentPageName === "AdminContracts" ? "bg-amber-500/15 text-amber-400" : "text-white/60 hover:text-white hover:bg-white/[0.07]"}`}
                 >
                   <FileSignature className="w-4 h-4" />
                   Altas y Contratos
@@ -231,20 +233,25 @@ export default function Layout({ children, currentPageName }) {
                   to={createPageUrl("MyAdmission")}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all
-                    ${currentPageName === "MyAdmission" ? "bg-emerald-50 text-emerald-700" : "text-stone-600 hover:bg-stone-50"}`}
+                    ${currentPageName === "MyAdmission" ? "bg-amber-500/15 text-amber-400" : "text-white/60 hover:text-white hover:bg-white/[0.07]"}`}
                 >
                   <ClipboardList className="w-4 h-4" />
                   Mi Adhesión
                 </Link>
               )}
               {user && (
-                <button
-                  onClick={handleLogout}
-                  className="select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 mt-1"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Cerrar Sesión
-                </button>
+                <>
+                  <div className="border-t border-white/[0.08] mt-1 pt-1">
+                    <span className="px-4 py-2 text-xs text-white/30 block">{user.full_name || user.email}</span>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="select-none flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Cerrar Sesión
+                  </button>
+                </>
               )}
             </nav>
           </motion.div>
@@ -261,8 +268,9 @@ export default function Layout({ children, currentPageName }) {
 
       {/* ── Mobile Bottom Tab Bar ── */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/90 backdrop-blur-xl border-t border-stone-200/60 flex items-center justify-around"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 backdrop-blur-xl border-t border-white/[0.08] flex items-center justify-around"
         style={{
+          background: "#082518",
           paddingBottom: "env(safe-area-inset-bottom)",
           paddingLeft: "env(safe-area-inset-left)",
           paddingRight: "env(safe-area-inset-right)",
@@ -275,7 +283,7 @@ export default function Layout({ children, currentPageName }) {
               key={page}
               to={createPageUrl(page)}
               className={`select-none flex flex-col items-center gap-0.5 px-4 py-2 transition-colors
-                ${isActive ? "text-emerald-600" : "text-stone-400"}`}
+                ${isActive ? "text-amber-400" : "text-white/35"}`}
             >
               <Icon className={`w-6 h-6 transition-transform duration-150 ${isActive ? "scale-110" : ""}`} />
               <span className="text-[10px] font-medium">{name}</span>
