@@ -95,16 +95,16 @@ export async function signContract({ contractType, party, ong, privateKeyJwk, pu
   }
 
   return {
-    contract_type: contractType,
-    party_id: party.id,
+    type: contractType,
+    patient_id: party.id,   // RLS: patient_id = auth.uid()
     party_name: party.full_name,
     party_email: party.email,
     ong_id: ong.id,
     ong_name: ong.name,
-    contract_text,
+    document_text: contract_text,
     document_hash,
     signature,
-    public_key: publicKeyJwk,
+    signer_public_key: publicKeyJwk,
     server_signature,
     solana_tx_id,
     signed_at: new Date().toISOString(),

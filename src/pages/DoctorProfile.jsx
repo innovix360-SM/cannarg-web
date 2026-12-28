@@ -142,24 +142,26 @@ export default function DoctorProfile() {
   useEffect(() => {
     auth.me().then(async (u) => {
       setUser(u);
-      const docs = await entities.Doctor.filter({ user_email: u.email });
-      if (docs[0]) {
-        setDoctor(docs[0]);
+      try {
+        // doctors table has no created_at — use direct id lookup instead of filter()
+        const doc = await entities.Doctor.get(u.id);
+        setDoctor(doc);
         setForm({
-          full_name: docs[0].full_name || "",
-          matricula: docs[0].matricula || "",
-          specialty: docs[0].specialty || "",
-          province: docs[0].province || "",
-          city: docs[0].city || "",
-          bio: docs[0].bio || "",
-          phone: docs[0].phone || "",
-          email: docs[0].email || u.email,
-          photo_url: docs[0].photo_url || "",
-          consultation_price: docs[0].consultation_price || "",
-          degree_url: docs[0].degree_url || "",
-          specialty_diploma_url: docs[0].specialty_diploma_url || "",
+          full_name: doc.full_name || "",
+          matricula: doc.matricula || "",
+          specialty: doc.specialty || "",
+          province: doc.province || "",
+          city: doc.city || "",
+          bio: doc.bio || "",
+          phone: doc.phone || "",
+          email: doc.email || u.email,
+          photo_url: doc.photo_url || "",
+          consultation_price: doc.consultation_price || "",
+          degree_url: doc.degree_url || "",
+          specialty_diploma_url: doc.specialty_diploma_url || "",
         });
-      } else {
+      } catch {
+        // No doctor row yet — new profile
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
       }
       setLoading(false);
