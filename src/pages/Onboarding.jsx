@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import DocumentUpload from "../components/profile/DocumentUpload";
 import { resolveProfileRoute, saveProfileType } from "@/lib/profileRouting";
 import { auth } from "@/api/authClient";
-import { buildFormularioText, buildCesionText, buildConsentimientoBilateralText } from "@/lib/contracts";
+import { buildFormularioText, buildCesionText, buildConsentimientoBilateralText, signPatientDocument } from "@/lib/contracts";
+import { generateKeyPair, downloadPrivateKey } from "@/lib/reprocannCrypto";
 
 const PROVINCES = [
   "Buenos Aires", "CABA", "Córdoba", "Santa Fe", "Mendoza", "Tucumán",
@@ -56,6 +57,7 @@ export default function Onboarding() {
     membership_tier: null,
   });
   const [signupError, setSignupError] = useState("");
+  const [generatedKeys, setGeneratedKeys] = useState(null); // { publicKeyJwk, privateKeyJwk }
 
   const [ongForm, setOngForm] = useState({
     name: "", description: "", address: "", province: "", city: "",
@@ -88,13 +90,22 @@ export default function Onboarding() {
 
   const handleNextToContratos = async () => {
     setSignupError("");
-    if (user) { setStep("contratos"); return; }
-    if (!patientForm.email) { setSignupError("Ingresá tu email."); return; }
-    if (patientForm.password.length < 6) { setSignupError("La contraseña debe tener al menos 6 caracteres."); return; }
-    if (patientForm.password !== patientForm.confirmPw) { setSignupError("Las contraseñas no coinciden."); return; }
+    // Validate before doing anything
+    if (!user) {
+      if (!patientForm.email) { setSignupError("Ingresá tu email."); return; }
+      if (patientForm.password.length < 6) { setSignupError("La contraseña debe tener al menos 6 caracteres."); return; }
+      if (patientForm.password !== patientForm.confirmPw) { setSignupError("Las contraseñas no coinciden."); return; }
+    }
     setSaving(true);
     try {
-      await auth.register(patientForm.email, patientForm.password, patientForm.full_name);
+      // 1. Create auth account (if new user)
+      if (!user) {
+        await auth.register(patientForm.email, patientForm.password, patientForm.full_name);
+      }
+      // 2. Generate ECDSA key pair — private key auto-downloaded
+      const keys = await generateKeyPair();
+      setGeneratedKeys(keys);
+      downloadPrivateKey(keys.privateKeyJwk, `clave_privada_gran_espiritu.json`);
       setStep("contratos");
     } catch (err) {
       const msg = err.message || "";
@@ -120,6 +131,7 @@ export default function Onboarding() {
           points: 0,
           is_verified: false,
           status: 'pending_approval',
+          ...(generatedKeys ? { public_key: generatedKeys.publicKeyJwk } : {}),
         });
       } catch (createErr) {
         // If the row was inserted but SELECT was blocked by RLS, verify the row exists
@@ -129,46 +141,33 @@ export default function Onboarding() {
       }
       await saveProfileType("paciente");
 
-      // Persist the accepted contracts
+      // Sign and persist contracts
       const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: null };
-      const now = new Date().toISOString();
-      const patientId = user.id; // we always pass id: user.id to create()
-      const patientData = { ...patientForm, id: patientId };
-      await Promise.all([
-        entities.Contract.create({
-          patient_id: patientId,
-          type: "formulario_incorporacion",
-          party_name: patientForm.full_name,
-          party_email: patientForm.email || user?.email,
-          ong_name: GE_ONG.name,
-          document_text: buildFormularioText({ patient: patientData, ong: GE_ONG }),
-          signed_at: now,
-          signature_storage_path: "onboarding-acceptance",
-          status: "signed",
-        }),
-        entities.Contract.create({
-          patient_id: patientId,
-          type: "cesion_derechos",
-          party_name: patientForm.full_name,
-          party_email: patientForm.email || user?.email,
-          ong_name: GE_ONG.name,
-          document_text: buildCesionText({ patient: patientData, ong: GE_ONG }),
-          signed_at: now,
-          signature_storage_path: "onboarding-acceptance",
-          status: "signed",
-        }),
-        entities.Contract.create({
-          patient_id: patientId,
-          type: "consentimiento_bilateral",
-          party_name: patientForm.full_name,
-          party_email: patientForm.email || user?.email,
-          ong_name: GE_ONG.name,
-          document_text: buildConsentimientoBilateralText({ patient: patientData, ong: GE_ONG }),
-          signed_at: now,
-          signature_storage_path: "onboarding-acceptance",
-          status: "pending_countersign",
-        }),
-      ]);
+      const patientId = user.id;
+      const patientData = {
+        ...patientForm,
+        id: patientId,
+        public_key: generatedKeys?.publicKeyJwk || null,
+      };
+
+      let contractPayloads;
+      if (generatedKeys) {
+        // Cryptographically signed: SHA-256 hash + ECDSA signature
+        contractPayloads = await Promise.all([
+          signPatientDocument({ contractType: "formulario_incorporacion", patient: patientData, ong: GE_ONG, privateKeyJwk: generatedKeys.privateKeyJwk }),
+          signPatientDocument({ contractType: "cesion_derechos",          patient: patientData, ong: GE_ONG, privateKeyJwk: generatedKeys.privateKeyJwk }),
+          signPatientDocument({ contractType: "consentimiento_bilateral", patient: patientData, ong: GE_ONG, privateKeyJwk: generatedKeys.privateKeyJwk }),
+        ]);
+      } else {
+        // Fallback (should not happen — keys are always generated)
+        const now = new Date().toISOString();
+        contractPayloads = [
+          { patient_id: patientId, type: "formulario_incorporacion",  party_name: patientForm.full_name, party_email: patientForm.email || user?.email, ong_name: GE_ONG.name, document_text: buildFormularioText({ patient: patientData, ong: GE_ONG }), signed_at: now, status: "signed" },
+          { patient_id: patientId, type: "cesion_derechos",           party_name: patientForm.full_name, party_email: patientForm.email || user?.email, ong_name: GE_ONG.name, document_text: buildCesionText({ patient: patientData, ong: GE_ONG }), signed_at: now, status: "signed" },
+          { patient_id: patientId, type: "consentimiento_bilateral",  party_name: patientForm.full_name, party_email: patientForm.email || user?.email, ong_name: GE_ONG.name, document_text: buildConsentimientoBilateralText({ patient: patientData, ong: GE_ONG }), signed_at: now, status: "pending_countersign" },
+        ];
+      }
+      await Promise.all(contractPayloads.map((p) => entities.Contract.create(p)));
 
       // El trigger genera el affiliate_number; lo buscamos por id
       const { data: patientRow } = await supabase.from('patients').select('affiliate_number').eq('id', user.id).maybeSingle();
@@ -609,9 +608,21 @@ export default function Onboarding() {
             </div>
           </div>
 
-          <p className="text-xs text-stone-400 mb-6 ml-14">
+          <p className="text-xs text-stone-400 mb-4 ml-14">
             Debés aceptar los 3 documentos. El consentimiento bilateral requerirá también la firma del médico asignado.
           </p>
+
+          {generatedKeys && (
+            <div className="mb-6 flex items-start gap-3 bg-emerald-900/30 border border-emerald-500/30 rounded-xl px-4 py-3">
+              <span className="text-emerald-400 text-lg leading-none mt-0.5">🔑</span>
+              <div>
+                <p className="text-sm font-medium text-emerald-300">Firma digital generada</p>
+                <p className="text-xs text-emerald-400/70 mt-0.5">
+                  Tu clave privada se descargó como <code className="font-mono">clave_privada_gran_espiritu.json</code>. Guardala en un lugar seguro — la necesitarás para firmar documentos futuros. Los contratos se firmarán con hash criptográfico al confirmar.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-4">
             {docs.map(({ key, label, subtitle, text }) => (
