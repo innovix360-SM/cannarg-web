@@ -200,6 +200,8 @@ export default function PatientDocumentos() {
   const { toast } = useToast();
   const qc = useQueryClient();
 
+  const GE_ID = "f923eaa6-9a6e-4487-b275-c6df9266409d";
+
   const [user, setUser] = useState(null);
   const [patient, setPatient] = useState(null);
   const [ong, setOng] = useState(null);
@@ -217,6 +219,8 @@ export default function PatientDocumentos() {
         // no patient row yet
       }
     }).catch(() => {});
+    // Pre-select Gran Espíritu
+    entities.Dispensary.get(GE_ID).then(setOng).catch(() => {});
   }, []);
 
   const { data: contracts = [] } = useQuery({

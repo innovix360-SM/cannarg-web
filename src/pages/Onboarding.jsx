@@ -142,7 +142,7 @@ export default function Onboarding() {
       await saveProfileType("paciente");
 
       // Sign and persist contracts
-      const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: null };
+      const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: "f923eaa6-9a6e-4487-b275-c6df9266409d" };
       const patientId = user.id;
       const patientData = {
         ...patientForm,
@@ -565,7 +565,7 @@ export default function Onboarding() {
   }
 
   if (step === "contratos") {
-    const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: null };
+    const GE_ONG = { name: "Asociación Civil Gran Espíritu", id: "f923eaa6-9a6e-4487-b275-c6df9266409d" };
     const allAccepted = contractsAccepted.formulario && contractsAccepted.cesion && contractsAccepted.consentimiento;
     const acceptedCount = Object.values(contractsAccepted).filter(Boolean).length;
 

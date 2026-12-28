@@ -10,7 +10,7 @@ import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
   ClipboardList, Calendar, IdCard, Lock, Loader2, Stethoscope, Phone,
-  ShieldCheck, Award, BadgeCheck, Building2,
+  ShieldCheck, Award, BadgeCheck, Building2, CheckCircle2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/api/authClient";
@@ -200,6 +200,19 @@ function PatientDashboard({ patient }) {
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Estado del programa */}
+      <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl px-5 py-4">
+        <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">Alta activa</p>
+          <p className="text-sm text-white/60 mt-0.5 truncate">
+            {patient.programa
+              ? `${PROGRAM_LABEL[patient.programa] ?? patient.programa} · Asociación Civil Gran Espíritu`
+              : "Asociación Civil Gran Espíritu"}
+          </p>
         </div>
       </div>
 
@@ -614,12 +627,16 @@ export default function Home() {
           navigate(route);
           return;
         }
-        // User is a patient or dispensary → load patient data
-        const patients = await entities.Patient.filter({ email: user.email });
-        if (patients.length === 0) {
+        // User is a patient → load by id (patients table has no created_at, filter would fail)
+        try {
+          const p = await entities.Patient.get(user.id);
+          if (!p.full_name && !p.email) {
+            navigate(createPageUrl("Onboarding"));
+          } else {
+            setPatient(p);
+          }
+        } catch {
           navigate(createPageUrl("Onboarding"));
-        } else {
-          setPatient(patients[0]);
         }
       })
       .catch(() => {})
