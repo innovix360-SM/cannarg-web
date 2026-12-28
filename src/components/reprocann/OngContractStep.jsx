@@ -1,14 +1,24 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { entities } from "@/api/entities";
 import { Building2, Check, FileText, Loader2 } from "lucide-react";
 import { buildContractText } from "@/lib/contracts";
 
+const GE_ID = "f923eaa6-9a6e-4487-b275-c6df9266409d";
+
 export default function OngContractStep({ contractType, party, ong, onOngChange, accepted, onAcceptedChange }) {
-  const { data: ongs = [], isLoading } = useQuery({
-    queryKey: ["ongs-habilitadas"],
-    queryFn: () => entities.Dispensary.filter({ type: "ong", is_enabled: true }, "-created_date"),
+  const { data: geOng, isLoading } = useQuery({
+    queryKey: ["ong-gran-espiritu"],
+    queryFn: () => entities.Dispensary.get(GE_ID),
+    retry: 1,
   });
+
+  // Auto-select Gran Espíritu as soon as it loads
+  useEffect(() => {
+    if (geOng && !ong) {
+      onOngChange(geOng);
+    }
+  }, [geOng]);
 
   const contractText = ong ? buildContractText({ contractType, party, ong }) : "";
 
@@ -20,35 +30,21 @@ export default function OngContractStep({ contractType, party, ong, onOngChange,
         <div className="flex justify-center py-6">
           <Loader2 className="w-5 h-5 animate-spin text-stone-400" />
         </div>
-      ) : ongs.length === 0 ? (
-        <p className="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-xl p-3">
-          Todavía no hay ONGs habilitadas. El administrador debe aprobar una antes de poder firmar el contrato.
-        </p>
-      ) : (
-        <div className="grid sm:grid-cols-2 gap-2">
-          {ongs.map((o) => {
-            const selected = ong?.id === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => { onOngChange(o); onAcceptedChange(false); }}
-                className={`text-left rounded-2xl border-2 p-4 transition-all ${
-                  selected ? "bg-emerald-50 border-emerald-400" : "bg-white border-stone-200 hover:border-stone-300"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <p className="font-semibold text-stone-900 text-sm truncate">{o.name}</p>
-                  {selected && <Check className="w-4 h-4 text-emerald-600 ml-auto shrink-0" />}
-                </div>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  {[o.city, o.province].filter(Boolean).join(", ") || "—"}
-                </p>
-              </button>
-            );
-          })}
+      ) : geOng ? (
+        <div className="rounded-2xl border-2 bg-emerald-50 border-emerald-400 p-4">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <p className="font-semibold text-stone-900 text-sm">{geOng.name}</p>
+            <Check className="w-4 h-4 text-emerald-600 ml-auto shrink-0" />
+          </div>
+          <p className="text-xs text-stone-500 mt-0.5">
+            {[geOng.city, geOng.province].filter(Boolean).join(", ") || "Mendoza, Argentina"}
+          </p>
         </div>
+      ) : (
+        <p className="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-xl p-3">
+          No se pudo cargar la ONG. Recargá la página e intentá de nuevo.
+        </p>
       )}
 
       {ong && (
