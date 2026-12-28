@@ -42,10 +42,10 @@ export default function Login() {
         <>
           ¿No tenés cuenta?{" "}
           <Link
-            to={"/register" + (returnTo !== "/" ? "?returnTo=" + encodeURIComponent(returnTo) : "")}
+            to={"/Onboarding"}
             className="text-primary font-medium hover:underline"
           >
-            Registrate
+            Registrate como paciente
           </Link>
         </>
       }
@@ -58,7 +58,7 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="identifier">Número de afiliado</Label>
+          <Label htmlFor="identifier">Número de afiliado o email</Label>
           <div className="relative">
             <IdCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -66,7 +66,7 @@ export default function Login() {
               type="text"
               autoComplete="username"
               autoFocus
-              placeholder="PACANN-101 o MEDCANN-001"
+              placeholder="PACANN-101 o tu@email.com"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               className="pl-10 h-12 uppercase placeholder:normal-case"

@@ -2,12 +2,10 @@ import { supabase } from './supabaseClient.js'
 
 async function emailFromAffiliate(identifier) {
   const upper = identifier.toUpperCase()
-  if (upper.startsWith('PACANN-')) {
-    const { data } = await supabase.from('patients').select('email').eq('affiliate_number', upper).maybeSingle()
-    if (data?.email) return data.email
-  } else if (upper.startsWith('MEDCANN-')) {
-    const { data } = await supabase.from('doctors').select('user_email').eq('affiliate_number', upper).maybeSingle()
-    if (data?.user_email) return data.user_email
+  if (upper.startsWith('PACANN-') || upper.startsWith('MEDCANN-')) {
+    // Uses SECURITY DEFINER function to bypass RLS on unauthenticated lookup
+    const { data } = await supabase.rpc('resolve_affiliate_email', { aff: upper })
+    if (data) return data
   }
   return null
 }
