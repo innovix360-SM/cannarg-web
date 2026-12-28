@@ -118,6 +118,7 @@ export default function DoctorProfile() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [doctor, setDoctor] = useState(null);
+  const [isNew, setIsNew] = useState(false); // true if trigger-created empty row or no row
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [privateKeyExported, setPrivateKeyExported] = useState(false);
@@ -146,22 +147,29 @@ export default function DoctorProfile() {
         // doctors table has no created_at — use direct id lookup instead of filter()
         const doc = await entities.Doctor.get(u.id);
         setDoctor(doc);
-        setForm({
-          full_name: doc.full_name || "",
-          matricula: doc.matricula || "",
-          specialty: doc.specialty || "",
-          province: doc.province || "",
-          city: doc.city || "",
-          bio: doc.bio || "",
-          phone: doc.phone || "",
-          email: doc.email || u.email,
-          photo_url: doc.photo_url || "",
-          consultation_price: doc.consultation_price || "",
-          degree_url: doc.degree_url || "",
-          specialty_diploma_url: doc.specialty_diploma_url || "",
-        });
+        // Trigger-created empty row → treat as new profile
+        if (!doc.full_name && !doc.email) {
+          setIsNew(true);
+          setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
+        } else {
+          setForm({
+            full_name: doc.full_name || "",
+            matricula: doc.matricula || "",
+            specialty: doc.specialty || "",
+            province: doc.province || "",
+            city: doc.city || "",
+            bio: doc.bio || "",
+            phone: doc.phone || "",
+            email: doc.email || u.email,
+            photo_url: doc.photo_url || "",
+            consultation_price: doc.consultation_price || "",
+            degree_url: doc.degree_url || "",
+            specialty_diploma_url: doc.specialty_diploma_url || "",
+          });
+        }
       } catch {
-        // No doctor row yet — new profile
+        // No doctor row at all
+        setIsNew(true);
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
       }
       setLoading(false);
@@ -183,32 +191,42 @@ export default function DoctorProfile() {
     if (!form.full_name || !form.matricula || !form.email) {
       return toast({ title: "Completá nombre, matrícula y email", variant: "destructive" });
     }
-    if (!doctor && (!form.degree_url || !form.specialty_diploma_url)) {
+    if (isNew && (!form.degree_url || !form.specialty_diploma_url)) {
       return toast({ title: "Subí tu título y tu diploma de especialidad", variant: "destructive" });
     }
-    if (!doctor && (!selectedOng || !contractAccepted)) {
+    if (isNew && (!selectedOng || !contractAccepted)) {
       return toast({ title: "Elegí una ONG y aceptá el contrato", variant: "destructive" });
     }
     setSaving(true);
     try {
-      if (doctor) {
+      if (!isNew) {
+        // Existing complete profile → just update
         await entities.Doctor.update(doctor.id, form);
         toast({ title: "Perfil actualizado", variant: "success" });
       } else {
-        // Generar par de claves
+        // New profile setup (trigger created empty row or no row)
         const { publicKeyJwk, privateKeyJwk } = await generateKeyPair();
-        const created = await entities.Doctor.create({
+        const payload = {
           ...form,
-          id: user.id,
           public_key: publicKeyJwk,
           user_email: user.email,
           is_verified: false,
-        });
+        };
 
-        // Firmar el contrato de vinculación con la ONG elegida
+        let savedDoctor;
+        if (doctor) {
+          // Update the trigger-created empty row
+          await entities.Doctor.update(doctor.id, payload);
+          savedDoctor = { ...doctor, ...payload };
+        } else {
+          // No row at all — create
+          savedDoctor = await entities.Doctor.create({ ...payload, id: user.id });
+        }
+
+        // Firmar el contrato de vinculación con la ONG
         const contract = await signContract({
           contractType: "doctor_ong",
-          party: { id: created.id, ...form },
+          party: { id: savedDoctor.id, ...form },
           ong: selectedOng,
           privateKeyJwk,
           publicKeyJwk,
@@ -216,14 +234,16 @@ export default function DoctorProfile() {
         await entities.Contract.create(contract);
         await saveProfileType("medico");
 
-        setDoctor(created);
+        setDoctor(savedDoctor);
+        setIsNew(false);
         downloadPrivateKey(privateKeyJwk);
         setPrivateKeyExported(true);
         toast({ title: "Perfil creado y contrato firmado con la ONG", variant: "success" });
         setTimeout(() => navigate(createPageUrl("DoctorDashboard")), 2500);
       }
     } catch (err) {
-      toast({ title: "Error al guardar", variant: "destructive" });
+      console.error("handleSave error:", err);
+      toast({ title: `Error: ${err?.message || err?.toString() || "desconocido"}`, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -344,7 +364,7 @@ export default function DoctorProfile() {
       />
 
       {/* Contrato de vinculación con la ONG (solo en alta) */}
-      {!doctor && (
+      {isNew && (
         <OngContractStep
           contractType="doctor_ong"
           party={form}
@@ -356,7 +376,7 @@ export default function DoctorProfile() {
       )}
 
       {/* Sección firma digital (solo en alta) */}
-      {!doctor && (
+      {isNew && (
         <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 space-y-3">
           <div className="flex items-center gap-2">
             <KeyRound className="w-5 h-5 text-blue-600 shrink-0" />
@@ -384,11 +404,11 @@ export default function DoctorProfile() {
 
       <Button onClick={handleSave} disabled={saving} className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-base font-semibold">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-        {doctor ? "Guardar cambios" : "Crear perfil"}
+        {isNew ? "Crear perfil" : "Guardar cambios"}
       </Button>
 
       {/* Agenda de turnos — solo para médicos ya registrados */}
-      {doctor && <AgendaEditor doctorAuthId={user?.id} />}
+      {!isNew && <AgendaEditor doctorAuthId={user?.id} />}
     </div>
   );
 }
