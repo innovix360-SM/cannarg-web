@@ -665,5 +665,11 @@ export default function Home() {
     return <PatientDashboard patient={patient} />;
   }
 
-  return null;
+  // Logged in but no patient profile resolved → redirect to Onboarding
+  // (covers doctors/dispensaries that land here before resolveProfileRoute redirects)
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-[#082518]">
+      <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
+    </div>
+  );
 }

@@ -8,6 +8,11 @@ export async function resolveProfileRoute(email, userId) {
     ? supabase.from('patients').select('id').eq('id', userId).limit(1)
     : supabase.from('patients').select('id').eq('email', email).limit(1)
 
+  // doctors: prefer id-based lookup (user_email may be null on partial rows)
+  const doctorQuery = userId
+    ? supabase.from('doctors').select('id').eq('id', userId).limit(1)
+    : supabase.from('doctors').select('id').eq('user_email', email).limit(1)
+
   const [
     { data: patients, error: pErr },
     { data: dispensaries, error: dErr },
@@ -15,7 +20,7 @@ export async function resolveProfileRoute(email, userId) {
   ] = await Promise.all([
     patientQuery,
     supabase.from('dispensaries').select('id').eq('email', email).limit(1),
-    supabase.from('doctors').select('id').eq('user_email', email).limit(1),
+    doctorQuery,
   ])
 
   const isPatient = !pErr && (patients?.length ?? 0) > 0
