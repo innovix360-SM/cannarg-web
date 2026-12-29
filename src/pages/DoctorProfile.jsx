@@ -116,7 +116,6 @@ function AgendaEditor({ doctorAuthId }) {
 export default function DoctorProfile() {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { user: authUser, isLoadingAuth } = useAuth();
   const [user, setUser] = useState(null);
   const [doctor, setDoctor] = useState(null);
   const [isNew, setIsNew] = useState(false);
@@ -141,25 +140,23 @@ export default function DoctorProfile() {
     specialty_diploma_url: "",
   });
 
-  // Wait for AuthContext to resolve — avoids calling auth.me() before session is ready
   useEffect(() => {
-    if (isLoadingAuth) return;
-    if (!authUser?.id) { setLoading(false); return; }
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session?.user) { setLoading(false); return; }
 
-    const u = authUser;
-    setUser(u);
+      const u = {
+        id: session.user.id,
+        email: session.user.email,
+        full_name: session.user.user_metadata?.full_name ?? null,
+      };
+      setUser(u);
 
-    const load = async () => {
-      // Setup is complete only if a doctor_ong contract already exists
-      const { data: existingContracts, error: contractsErr } = await supabase
-        .from('contracts')
-        .select('id')
-        .eq('patient_id', u.id)
-        .eq('type', 'doctor_ong')
-        .limit(1);
-      console.log('[DoctorProfile] authUser.id:', u.id, '| contracts:', existingContracts, '| err:', contractsErr);
-      const setupComplete = (existingContracts?.length ?? 0) > 0;
-      setIsNew(!setupComplete);
+      // Setup complete only if a doctor_ong contract exists
+      const { data: existingContracts, error: cErr } = await supabase
+        .from('contracts').select('id')
+        .eq('patient_id', u.id).eq('type', 'doctor_ong').limit(1);
+      console.log('[DoctorProfile] uid:', u.id, '| contracts:', existingContracts, '| err:', cErr);
+      setIsNew((existingContracts?.length ?? 0) === 0);
 
       try {
         const doc = await entities.Doctor.get(u.id);
@@ -179,14 +176,12 @@ export default function DoctorProfile() {
           specialty_diploma_url: doc.specialty_diploma_url || "",
         });
       } catch (e) {
-        console.log('[DoctorProfile] no doctor row yet:', e?.message);
+        console.log('[DoctorProfile] no doctor row:', e?.message);
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
       }
       setLoading(false);
-    };
-
-    load().catch((e) => { console.error('[DoctorProfile] load error:', e); setIsNew(true); setLoading(false); });
-  }, [isLoadingAuth, authUser?.id]);
+    }).catch((e) => { console.error('[DoctorProfile] session error:', e); setIsNew(true); setLoading(false); });
+  }, []);
 
   const handleUploadPhoto = async (e) => {
     const file = e.target.files[0];
