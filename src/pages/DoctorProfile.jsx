@@ -249,13 +249,14 @@ export default function DoctorProfile() {
         return toast({ title: "Sesión no encontrada. Recargá la página.", variant: "destructive" });
       }
 
-      // Sanitizar campos numéricos vacíos ("" → null) para no romper columnas double precision
+      // Sanitizar: precio vacío → null; mapear specialty → especialidad (columna legacy)
       const cleanForm = {
         ...form,
         consultation_price:
           form.consultation_price === "" || form.consultation_price === undefined
             ? null
             : Number(form.consultation_price),
+        especialidad: form.specialty || null,
       };
 
       if (!isNew) {
