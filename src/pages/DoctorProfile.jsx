@@ -6,6 +6,7 @@ import { supabase } from "@/api/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
+import { isRecordLocked } from "@/lib/recordLock";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -322,6 +323,16 @@ export default function DoctorProfile() {
         </div>
       )}
 
+      {/* Aviso de registro bloqueado por firma */}
+      {isRecordLocked(doctor) && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-sm text-amber-800">
+            Tu perfil quedó <strong>bloqueado por firma</strong>. Para corregir algún dato, pedí a Gran Espíritu que lo reabra.
+          </p>
+        </div>
+      )}
+
       {/* Estado verificación */}
       {doctor && (
         <div className={`rounded-xl p-4 flex items-center gap-3 ${doctor.is_verified ? "bg-emerald-50 border border-emerald-200" : "bg-amber-50 border border-amber-200"}`}>
@@ -475,7 +486,7 @@ export default function DoctorProfile() {
         </div>
       )}
 
-      <Button onClick={handleSave} disabled={saving} className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-base font-semibold">
+      <Button onClick={handleSave} disabled={saving || isRecordLocked(doctor)} className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-base font-semibold">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         {isNew ? "Crear perfil" : "Guardar cambios"}
       </Button>
