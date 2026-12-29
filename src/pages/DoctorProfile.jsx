@@ -18,6 +18,7 @@ import { saveProfileType } from "@/lib/profileRouting";
 import { useToast } from "@/components/ui/use-toast";
 import OngContractStep from "@/components/reprocann/OngContractStep";
 import DoctorCredentialsSection from "@/components/doctor/DoctorCredentialsSection";
+import DocumentUpload from "@/components/profile/DocumentUpload";
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SLOT_OPTIONS = [15, 20, 30, 45, 60];
@@ -138,6 +139,8 @@ export default function DoctorProfile() {
     consultation_price: "",
     degree_url: "",
     specialty_diploma_url: "",
+    dni_front_photo: "",
+    dni_back_photo: "",
   });
 
   useEffect(() => {
@@ -167,6 +170,8 @@ export default function DoctorProfile() {
           consultation_price: doc.consultation_price || "",
           degree_url: doc.degree_url || "",
           specialty_diploma_url: doc.specialty_diploma_url || "",
+          dni_front_photo: doc.dni_front_photo || "",
+          dni_back_photo: doc.dni_back_photo || "",
         });
         // public_key is set only after a successful contract+profile save
         setIsNew(!doc.public_key);
@@ -367,6 +372,23 @@ export default function DoctorProfile() {
             <label className="text-xs font-medium text-stone-600">Bio / descripción</label>
             <Textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="mt-1 min-h-20" placeholder="Breve descripción profesional..." />
           </div>
+        </div>
+      </div>
+
+      {/* DNI */}
+      <div className="bg-white rounded-2xl border border-stone-100 p-5 space-y-4">
+        <p className="text-sm font-semibold text-stone-700">Documento Nacional de Identidad (DNI)</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <DocumentUpload
+            label="DNI Frente"
+            currentUrl={form.dni_front_photo}
+            onUpload={(url) => setForm((f) => ({ ...f, dni_front_photo: url }))}
+          />
+          <DocumentUpload
+            label="DNI Dorso"
+            currentUrl={form.dni_back_photo}
+            onUpload={(url) => setForm((f) => ({ ...f, dni_back_photo: url }))}
+          />
         </div>
       </div>
 
