@@ -116,9 +116,10 @@ function AgendaEditor({ doctorAuthId }) {
 export default function DoctorProfile() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { user: authUser, isLoadingAuth } = useAuth();
   const [user, setUser] = useState(null);
   const [doctor, setDoctor] = useState(null);
-  const [isNew, setIsNew] = useState(false); // true if trigger-created empty row or no row
+  const [isNew, setIsNew] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [privateKeyExported, setPrivateKeyExported] = useState(false);
@@ -140,16 +141,23 @@ export default function DoctorProfile() {
     specialty_diploma_url: "",
   });
 
+  // Wait for AuthContext to resolve — avoids calling auth.me() before session is ready
   useEffect(() => {
-    auth.me().then(async (u) => {
-      setUser(u);
-      // Setup is complete only if a doctor_ong contract exists
-      const { data: existingContracts } = await supabase
+    if (isLoadingAuth) return;
+    if (!authUser?.id) { setLoading(false); return; }
+
+    const u = authUser;
+    setUser(u);
+
+    const load = async () => {
+      // Setup is complete only if a doctor_ong contract already exists
+      const { data: existingContracts, error: contractsErr } = await supabase
         .from('contracts')
         .select('id')
         .eq('patient_id', u.id)
         .eq('type', 'doctor_ong')
         .limit(1);
+      console.log('[DoctorProfile] authUser.id:', u.id, '| contracts:', existingContracts, '| err:', contractsErr);
       const setupComplete = (existingContracts?.length ?? 0) > 0;
       setIsNew(!setupComplete);
 
@@ -170,13 +178,15 @@ export default function DoctorProfile() {
           degree_url: doc.degree_url || "",
           specialty_diploma_url: doc.specialty_diploma_url || "",
         });
-      } catch {
-        // No doctor row yet — will be created on save
+      } catch (e) {
+        console.log('[DoctorProfile] no doctor row yet:', e?.message);
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
       }
       setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+    };
+
+    load().catch((e) => { console.error('[DoctorProfile] load error:', e); setIsNew(true); setLoading(false); });
+  }, [isLoadingAuth, authUser?.id]);
 
   const handleUploadPhoto = async (e) => {
     const file = e.target.files[0];
