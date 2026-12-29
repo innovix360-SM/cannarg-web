@@ -272,6 +272,7 @@ export default function DoctorProfile() {
           public_key: publicKeyJwk,
           user_email: currentUser.email,
           is_verified: false,
+          record_locked: true, // firma completa → bloquear (enforced server-side por RLS)
         };
         let savedDoctor;
         if (doctor) {
