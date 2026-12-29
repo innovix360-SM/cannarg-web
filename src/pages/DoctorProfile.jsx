@@ -160,7 +160,7 @@ export default function DoctorProfile() {
     };
 
     resolveUser().then(async (u) => {
-      if (!u) { setIsNew(true); setLoading(false); return; }
+      if (!u) { navigate(createPageUrl('Login') + '?returnTo=/DoctorProfile'); return; }
       setUser(u);
 
       try {

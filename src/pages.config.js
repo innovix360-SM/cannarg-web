@@ -4,6 +4,7 @@
  * PAGES: páginas registradas como rutas en la app.
  */
 
+import Login from './pages/Login';
 import BookDoctor from './pages/BookDoctor';
 import AdminConfig from './pages/AdminConfig';
 import AdminContracts from './pages/AdminContracts';
@@ -35,6 +36,7 @@ import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "Login": Login,
     "BookDoctor": BookDoctor,
     "AdminConfig": AdminConfig,
     "AdminContracts": AdminContracts,
