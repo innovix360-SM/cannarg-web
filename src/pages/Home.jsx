@@ -628,15 +628,12 @@ export default function Home() {
           return;
         }
         // User is a patient → load by id (patients table has no created_at, filter would fail)
+        // If no patient profile exists → leave patient=null so the GE landing shows (no forced Onboarding)
         try {
           const p = await entities.Patient.get(user.id);
-          if (!p.full_name && !p.email) {
-            navigate(createPageUrl("Onboarding"));
-          } else {
-            setPatient(p);
-          }
+          if (p.full_name || p.email) setPatient(p);
         } catch {
-          navigate(createPageUrl("Onboarding"));
+          // not a patient → GE landing fallback
         }
       })
       .catch(() => {})
@@ -665,11 +662,7 @@ export default function Home() {
     return <PatientDashboard patient={patient} />;
   }
 
-  // Logged in but no patient profile resolved → redirect to Onboarding
-  // (covers doctors/dispensaries that land here before resolveProfileRoute redirects)
-  return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#082518]">
-      <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
-    </div>
-  );
+  // Logged in but no patient profile → show GE landing (register/login options)
+  // instead of forcing the generic CannArgentina Onboarding
+  return <GELanding navigate={navigate} />;
 }
