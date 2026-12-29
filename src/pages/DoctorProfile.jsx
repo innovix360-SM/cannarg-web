@@ -216,13 +216,21 @@ export default function DoctorProfile() {
     try {
       // Resolve uid — user state may be null if session wasn't ready at mount
       let currentUser = user;
+      console.log('[handleSave] user state:', currentUser);
       if (!currentUser) {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session }, error: sErr } = await supabase.auth.getSession();
+        console.log('[handleSave] getSession:', session?.user?.id, 'err:', sErr);
         if (!session?.user) {
-          setSaving(false);
-          return toast({ title: "Sesión expirada. Recargá la página e iniciá sesión.", variant: "destructive" });
+          const { data: { user: sbU }, error: gErr } = await supabase.auth.getUser();
+          console.log('[handleSave] getUser:', sbU?.id, 'err:', gErr);
+          if (!sbU) {
+            setSaving(false);
+            return toast({ title: "Sesión expirada. Recargá la página e iniciá sesión.", variant: "destructive" });
+          }
+          currentUser = { id: sbU.id, email: sbU.email, full_name: sbU.user_metadata?.full_name ?? null };
+        } else {
+          currentUser = { id: session.user.id, email: session.user.email, full_name: session.user.user_metadata?.full_name ?? null };
         }
-        currentUser = { id: session.user.id, email: session.user.email, full_name: session.user.user_metadata?.full_name ?? null };
         setUser(currentUser);
       }
 
