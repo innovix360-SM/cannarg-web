@@ -249,9 +249,18 @@ export default function DoctorProfile() {
         return toast({ title: "Sesión no encontrada. Recargá la página.", variant: "destructive" });
       }
 
+      // Sanitizar campos numéricos vacíos ("" → null) para no romper columnas double precision
+      const cleanForm = {
+        ...form,
+        consultation_price:
+          form.consultation_price === "" || form.consultation_price === undefined
+            ? null
+            : Number(form.consultation_price),
+      };
+
       if (!isNew) {
         // Existing complete profile → just update
-        await entities.Doctor.update(doctor.id, form);
+        await entities.Doctor.update(doctor.id, cleanForm);
         toast({ title: "Perfil actualizado", variant: "success" });
       } else {
         // New profile setup
@@ -261,7 +270,7 @@ export default function DoctorProfile() {
         // 1. Sign + INSERT contract first — if this fails, doctor row stays unchanged
         const contract = await signContract({
           contractType: "doctor_ong",
-          party: { id: partyId, ...form },
+          party: { id: partyId, ...cleanForm },
           ong: selectedOng,
           privateKeyJwk,
           publicKeyJwk,
@@ -270,7 +279,7 @@ export default function DoctorProfile() {
 
         // 2. Contract saved — now update/create doctor row with public_key
         const payload = {
-          ...form,
+          ...cleanForm,
           public_key: publicKeyJwk,
           user_email: currentUser.email,
           is_verified: false,
