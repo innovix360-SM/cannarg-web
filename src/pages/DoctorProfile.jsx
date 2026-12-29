@@ -117,6 +117,7 @@ function AgendaEditor({ doctorAuthId }) {
 export default function DoctorProfile() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { user: authUser, isLoadingAuth } = useAuth();
   const [user, setUser] = useState(null);
   const [doctor, setDoctor] = useState(null);
   const [isNew, setIsNew] = useState(false);
@@ -144,14 +145,22 @@ export default function DoctorProfile() {
   });
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session?.user) { setIsNew(true); setLoading(false); return; }
+    if (isLoadingAuth) return; // wait for AuthContext
 
-      const u = {
-        id: session.user.id,
-        email: session.user.email,
-        full_name: session.user.user_metadata?.full_name ?? null,
-      };
+    const resolveUser = async () => {
+      // 1. AuthContext (already validated against server)
+      if (authUser?.id) return { id: authUser.id, email: authUser.email, full_name: authUser.full_name };
+      // 2. getSession (local read, works while token still fresh)
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) return { id: session.user.id, email: session.user.email, full_name: session.user.user_metadata?.full_name ?? null };
+      // 3. getUser (server round-trip, refreshes token)
+      const { data: { user: sbUser } } = await supabase.auth.getUser();
+      if (sbUser) return { id: sbUser.id, email: sbUser.email, full_name: sbUser.user_metadata?.full_name ?? null };
+      return null;
+    };
+
+    resolveUser().then(async (u) => {
+      if (!u) { setIsNew(true); setLoading(false); return; }
       setUser(u);
 
       try {
@@ -173,16 +182,14 @@ export default function DoctorProfile() {
           dni_front_photo: doc.dni_front_photo || "",
           dni_back_photo: doc.dni_back_photo || "",
         });
-        // public_key is set only after a successful contract+profile save
         setIsNew(!doc.public_key);
       } catch {
-        // No doctor row yet → new profile
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
         setIsNew(true);
       }
       setLoading(false);
     }).catch(() => { setIsNew(true); setLoading(false); });
-  }, []);
+  }, [isLoadingAuth, authUser?.id]);
 
   const handleUploadPhoto = async (e) => {
     const file = e.target.files[0];
