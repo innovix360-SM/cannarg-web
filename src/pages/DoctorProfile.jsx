@@ -20,6 +20,8 @@ import { useToast } from "@/components/ui/use-toast";
 import OngContractStep from "@/components/reprocann/OngContractStep";
 import DoctorCredentialsSection from "@/components/doctor/DoctorCredentialsSection";
 import DocumentUpload from "@/components/profile/DocumentUpload";
+import { isServerPurged } from "@/lib/serverPurged";
+import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const SLOT_OPTIONS = [15, 20, 30, 45, 60];
@@ -301,6 +303,11 @@ export default function DoctorProfile() {
 
   if (loading) {
     return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-stone-400" /></div>;
+  }
+
+  // Expediente purgado del servidor → custodia local (Etapa 3)
+  if (isServerPurged(doctor)) {
+    return <CustodiaOfflineScreen name={doctor.full_name} />;
   }
 
   return (

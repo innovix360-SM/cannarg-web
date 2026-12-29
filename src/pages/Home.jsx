@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { resolveProfileRoute } from "@/lib/profileRouting";
+import { isServerPurged } from "@/lib/serverPurged";
+import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
@@ -631,7 +633,8 @@ export default function Home() {
         // If no patient profile exists → leave patient=null so the GE landing shows (no forced Onboarding)
         try {
           const p = await entities.Patient.get(user.id);
-          if (p.full_name || p.email) setPatient(p);
+          // purgado (stub) o con datos → mostrar; vacío sin purgar → landing
+          if (p.server_purged || p.full_name || p.email) setPatient(p);
         } catch {
           // not a patient → GE landing fallback
         }
@@ -656,6 +659,10 @@ export default function Home() {
 
   // Patient dashboard
   if (patient) {
+    // Expediente purgado del servidor → custodia local (Etapa 3)
+    if (isServerPurged(patient)) {
+      return <CustodiaOfflineScreen name={patient.full_name} />;
+    }
     if (patient.status && patient.status !== 'active') {
       return <PatientStatusScreen patient={patient} />;
     }

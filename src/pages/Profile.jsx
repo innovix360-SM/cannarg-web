@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 
 import { entities } from "@/api/entities";
 import { isRecordLocked } from "@/lib/recordLock";
+import { isServerPurged } from "@/lib/serverPurged";
+import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 import { useAuth } from "@/lib/AuthContext";
 import { auth } from "@/api/authClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -99,6 +101,11 @@ export default function Profile() {
   const docLocked = !!(patient?.dni_front_photo && patient?.dni_back_photo);
   const credLocked = !!patient?.reprocann_credential;
   const locked = isRecordLocked(patient); // registro firmado → solo lectura (enforced en RLS)
+
+  // Expediente purgado del servidor → custodia local (Etapa 3)
+  if (isServerPurged(patient)) {
+    return <CustodiaOfflineScreen name={patient.full_name} />;
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
