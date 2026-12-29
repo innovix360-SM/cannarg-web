@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 
 import { entities } from "@/api/entities";
+import { isRecordLocked } from "@/lib/recordLock";
 import { useAuth } from "@/lib/AuthContext";
 import { auth } from "@/api/authClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -97,6 +98,7 @@ export default function Profile() {
   // Lock based on what's SAVED in DB (patient state), not form state
   const docLocked = !!(patient?.dni_front_photo && patient?.dni_back_photo);
   const credLocked = !!patient?.reprocann_credential;
+  const locked = isRecordLocked(patient); // registro firmado → solo lectura (enforced en RLS)
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -121,6 +123,16 @@ export default function Profile() {
           );
         })()}
       </div>
+
+      {/* Aviso de registro bloqueado por firma */}
+      {locked && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-sm text-amber-800">
+            Tu registro quedó <strong>bloqueado por firma</strong>. Para corregir algún dato, pedí a Gran Espíritu que lo reabra.
+          </p>
+        </div>
+      )}
 
       {/* Número de afiliado */}
       {patient?.affiliate_number && (
@@ -315,7 +327,7 @@ export default function Profile() {
 
         <Button
           onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending || !form.full_name || !form.dni_number}
+          disabled={saveMutation.isPending || !form.full_name || !form.dni_number || locked}
           className="bg-emerald-600 hover:bg-emerald-700 rounded-xl px-8 gap-2 h-12 select-none"
           size="lg"
         >

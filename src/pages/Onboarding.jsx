@@ -169,6 +169,9 @@ export default function Onboarding() {
       }
       await Promise.all(contractPayloads.map((p) => entities.Contract.create(p)));
 
+      // Firma completa → bloquear el registro (enforced server-side por RLS).
+      await entities.Patient.update(patientId, { record_locked: true });
+
       // El trigger genera el affiliate_number; lo buscamos por id
       const { data: patientRow } = await supabase.from('patients').select('affiliate_number').eq('id', user.id).maybeSingle();
       const num = patientRow?.affiliate_number || null;
