@@ -202,6 +202,18 @@ export default function DoctorProfile() {
     }
     setSaving(true);
     try {
+      // Resolve uid — user state may be null if session wasn't ready at mount
+      let currentUser = user;
+      if (!currentUser) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) {
+          setSaving(false);
+          return toast({ title: "Sesión expirada. Recargá la página e iniciá sesión.", variant: "destructive" });
+        }
+        currentUser = { id: session.user.id, email: session.user.email, full_name: session.user.user_metadata?.full_name ?? null };
+        setUser(currentUser);
+      }
+
       if (!isNew) {
         // Existing complete profile → just update
         await entities.Doctor.update(doctor.id, form);
@@ -209,7 +221,7 @@ export default function DoctorProfile() {
       } else {
         // New profile setup
         const { publicKeyJwk, privateKeyJwk } = await generateKeyPair();
-        const partyId = doctor?.id ?? user.id;
+        const partyId = doctor?.id ?? currentUser.id;
 
         // 1. Sign + INSERT contract first — if this fails, doctor row stays unchanged
         const contract = await signContract({
@@ -225,7 +237,7 @@ export default function DoctorProfile() {
         const payload = {
           ...form,
           public_key: publicKeyJwk,
-          user_email: user.email,
+          user_email: currentUser.email,
           is_verified: false,
         };
         let savedDoctor;
@@ -233,7 +245,7 @@ export default function DoctorProfile() {
           await entities.Doctor.update(doctor.id, payload);
           savedDoctor = { ...doctor, ...payload };
         } else {
-          savedDoctor = await entities.Doctor.create({ ...payload, id: user.id });
+          savedDoctor = await entities.Doctor.create({ ...payload, id: currentUser.id });
         }
 
         // 3. Finalise
