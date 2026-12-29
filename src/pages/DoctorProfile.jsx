@@ -142,7 +142,7 @@ export default function DoctorProfile() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session?.user) { setLoading(false); return; }
+      if (!session?.user) { setIsNew(true); setLoading(false); return; }
 
       const u = {
         id: session.user.id,
@@ -150,13 +150,6 @@ export default function DoctorProfile() {
         full_name: session.user.user_metadata?.full_name ?? null,
       };
       setUser(u);
-
-      // Setup complete only if a doctor_ong contract exists
-      const { data: existingContracts, error: cErr } = await supabase
-        .from('contracts').select('id')
-        .eq('patient_id', u.id).eq('type', 'doctor_ong').limit(1);
-      console.log('[DoctorProfile] uid:', u.id, '| contracts:', existingContracts, '| err:', cErr);
-      setIsNew((existingContracts?.length ?? 0) === 0);
 
       try {
         const doc = await entities.Doctor.get(u.id);
@@ -175,12 +168,15 @@ export default function DoctorProfile() {
           degree_url: doc.degree_url || "",
           specialty_diploma_url: doc.specialty_diploma_url || "",
         });
-      } catch (e) {
-        console.log('[DoctorProfile] no doctor row:', e?.message);
+        // public_key is set only after a successful contract+profile save
+        setIsNew(!doc.public_key);
+      } catch {
+        // No doctor row yet → new profile
         setForm((f) => ({ ...f, full_name: u.full_name || "", email: u.email }));
+        setIsNew(true);
       }
       setLoading(false);
-    }).catch((e) => { console.error('[DoctorProfile] session error:', e); setIsNew(true); setLoading(false); });
+    }).catch(() => { setIsNew(true); setLoading(false); });
   }, []);
 
   const handleUploadPhoto = async (e) => {
