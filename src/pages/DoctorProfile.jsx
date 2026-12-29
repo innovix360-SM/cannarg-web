@@ -145,7 +145,7 @@ export default function DoctorProfile() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session?.user) { navigate(createPageUrl('Login')); return; }
+      if (!session?.user) { auth.redirectToLogin(window.location.pathname); return; }
 
       const u = {
         id: session.user.id,
