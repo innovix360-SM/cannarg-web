@@ -127,6 +127,7 @@ export default function DoctorProfile() {
   const [selectedOng, setSelectedOng] = useState(null);
   const [contractAccepted, setContractAccepted] = useState(false);
 
+  const [password, setPassword] = useState("");
   const [form, setForm] = useState({
     full_name: "",
     matricula: "",
@@ -210,28 +211,39 @@ export default function DoctorProfile() {
       return toast({ title: "Subí tu título y tu diploma de especialidad", variant: "destructive" });
     }
     if (isNew && (!selectedOng || !contractAccepted)) {
-      return toast({ title: "Elegí una ONG y aceptá el contrato", variant: "destructive" });
+      return toast({ title: "Aceptá el contrato con la ONG", variant: "destructive" });
     }
     setSaving(true);
     try {
-      // Resolve uid — user state may be null if session wasn't ready at mount
       let currentUser = user;
-      console.log('[handleSave] user state:', currentUser);
-      if (!currentUser) {
-        const { data: { session }, error: sErr } = await supabase.auth.getSession();
-        console.log('[handleSave] getSession:', session?.user?.id, 'err:', sErr);
-        if (!session?.user) {
-          const { data: { user: sbU }, error: gErr } = await supabase.auth.getUser();
-          console.log('[handleSave] getUser:', sbU?.id, 'err:', gErr);
-          if (!sbU) {
-            setSaving(false);
-            return toast({ title: "Sesión expirada. Recargá la página e iniciá sesión.", variant: "destructive" });
-          }
-          currentUser = { id: sbU.id, email: sbU.email, full_name: sbU.user_metadata?.full_name ?? null };
-        } else {
-          currentUser = { id: session.user.id, email: session.user.email, full_name: session.user.user_metadata?.full_name ?? null };
+
+      // Si no hay sesión y es alta nueva → registrar cuenta primero
+      if (!currentUser && isNew) {
+        if (!password || password.length < 6) {
+          setSaving(false);
+          return toast({ title: "Ingresá una contraseña de al menos 6 caracteres", variant: "destructive" });
         }
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+          email: form.email,
+          password,
+          options: { data: { full_name: form.full_name } },
+        });
+        if (signUpErr) {
+          setSaving(false);
+          return toast({ title: `Error al crear cuenta: ${signUpErr.message}`, variant: "destructive" });
+        }
+        const newUser = signUpData.user ?? signUpData.session?.user;
+        if (!newUser) {
+          setSaving(false);
+          return toast({ title: "Revisá tu email para confirmar la cuenta y volvé a intentar.", variant: "default" });
+        }
+        currentUser = { id: newUser.id, email: newUser.email, full_name: newUser.user_metadata?.full_name ?? form.full_name };
         setUser(currentUser);
+      }
+
+      if (!currentUser) {
+        setSaving(false);
+        return toast({ title: "Sesión no encontrada. Recargá la página.", variant: "destructive" });
       }
 
       if (!isNew) {
@@ -364,6 +376,14 @@ export default function DoctorProfile() {
             <label className="text-xs font-medium text-stone-600">Email *</label>
             <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1" />
           </div>
+          {/* Contraseña — solo para alta nueva sin sesión */}
+          {isNew && !user && (
+            <div className="sm:col-span-2">
+              <label className="text-xs font-medium text-stone-600">Contraseña * <span className="text-stone-400 font-normal">(para tu cuenta)</span></label>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1" placeholder="Mínimo 6 caracteres" />
+              <p className="text-xs text-stone-400 mt-1">Esta será tu contraseña para ingresar al sistema luego del alta.</p>
+            </div>
+          )}
           <div>
             <label className="text-xs font-medium text-stone-600">Provincia</label>
             <select value={form.province} onChange={(e) => setForm({ ...form, province: e.target.value })} className="w-full h-10 mt-1 rounded-md border border-stone-200 bg-white px-3 text-sm">
