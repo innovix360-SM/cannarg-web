@@ -335,8 +335,8 @@ export default function DoctorProfile() {
             <p className="text-2xl font-bold font-mono text-amber-300 mt-0.5">{doctor.affiliate_number}</p>
           </div>
           <div className="text-amber-400/40 text-xs text-right">
-            <p>Usalo para</p>
-            <p>ingresar</p>
+            <p>Tu número de</p>
+            <p>referencia</p>
           </div>
         </div>
       )}

@@ -234,7 +234,7 @@ export default function Onboarding() {
             <div className="bg-white border-2 border-emerald-200 rounded-2xl p-6 shadow-sm">
               <p className="text-xs font-semibold uppercase tracking-widest text-stone-400 mb-2">Tu número de afiliado</p>
               <p className="text-3xl font-bold font-mono text-emerald-700 tracking-wider">{affiliateNumber}</p>
-              <p className="text-xs text-stone-400 mt-3">Guardá este número — lo vas a necesitar para ingresar.</p>
+              <p className="text-xs text-stone-400 mt-3">Tu número de referencia en la ONG. Ingresás al sistema con tu email y contraseña.</p>
             </div>
           )}
           {hasReprocann ? (

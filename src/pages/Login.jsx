@@ -4,7 +4,7 @@ import { auth } from "@/api/authClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LogIn, IdCard, Lock, Loader2 } from "lucide-react";
+import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
@@ -22,12 +22,8 @@ export default function Login() {
     try {
       await auth.login(identifier.trim(), password);
       window.location.href = returnTo;
-    } catch (err) {
-      setError(
-        err.message === "Número de afiliado no encontrado"
-          ? "Número de afiliado no encontrado. Verificá el número e intentá de nuevo."
-          : "Credenciales incorrectas. Revisá tu número y contraseña."
-      );
+    } catch {
+      setError("Credenciales incorrectas. Revisá tu email y contraseña.");
     } finally {
       setLoading(false);
     }
@@ -37,7 +33,7 @@ export default function Login() {
     <AuthLayout
       icon={LogIn}
       title="Ingresá a tu cuenta"
-      subtitle="Usá tu número de afiliado y contraseña"
+      subtitle="Usá tu email y contraseña"
       footer={
         <>
           ¿No tenés cuenta?{" "}
@@ -58,24 +54,21 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="identifier">Número de afiliado o email</Label>
+          <Label htmlFor="identifier">Email</Label>
           <div className="relative">
-            <IdCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="identifier"
-              type="text"
-              autoComplete="username"
+              type="email"
+              autoComplete="email"
               autoFocus
-              placeholder="PACANN-101 o tu@email.com"
+              placeholder="tu@email.com"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="pl-10 h-12 uppercase placeholder:normal-case"
+              className="pl-10 h-12"
               required
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            Pacientes: <span className="font-mono">PACANN-1XX</span> · Médicos: <span className="font-mono">MEDCANN-0XX</span>
-          </p>
         </div>
 
         <div className="space-y-2">

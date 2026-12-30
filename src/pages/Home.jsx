@@ -11,7 +11,7 @@ import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
-  ClipboardList, Calendar, IdCard, Lock, Loader2, Stethoscope, Phone,
+  ClipboardList, Calendar, Mail, Lock, Loader2, Stethoscope, Phone,
   ShieldCheck, Award, BadgeCheck, Building2, CheckCircle2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -336,12 +336,8 @@ function GELanding({ navigate }) {
     try {
       await auth.login(loginId.trim(), loginPw);
       window.location.href = "/";
-    } catch (err) {
-      setLoginError(
-        err.message === "Número de afiliado no encontrado"
-          ? "Número de afiliado no encontrado."
-          : "Número o contraseña incorrectos."
-      );
+    } catch {
+      setLoginError("Email o contraseña incorrectos.");
     } finally {
       setLoginLoading(false);
     }
@@ -399,12 +395,13 @@ function GELanding({ navigate }) {
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="relative">
-                <IdCard className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
                 <input
-                  type="text"
-                  placeholder="PACANN-101 o MEDCANN-001"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="tu@email.com"
                   value={loginId}
-                  onChange={(e) => setLoginId(e.target.value.toUpperCase())}
+                  onChange={(e) => setLoginId(e.target.value)}
                   autoFocus
                   required
                   className="w-full h-12 pl-10 pr-4 rounded-xl bg-white/[0.07] border border-white/10 text-white placeholder:text-white/25 text-sm focus:outline-none focus:border-amber-500/50 focus:bg-white/[0.10] transition-all"
