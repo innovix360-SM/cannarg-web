@@ -15,6 +15,7 @@ import {
   ArrowLeft, RefreshCw, FileDown, Plus, AlertTriangle,
 } from "lucide-react";
 import { generatePatientReport } from "@/lib/patientReport";
+import CredencialSection from "@/components/CredencialSection";
 
 const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
 const addMonths = (date, n) => { const d = new Date(date); d.setMonth(d.getMonth() + n); return d; };
@@ -786,6 +787,8 @@ export default function DoctorDashboard() {
           </div>
         )}
       </div>
+
+      <CredencialSection kind="medico" person={doctor} />
 
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1">

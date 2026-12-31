@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 
 import DocumentUpload from "../components/profile/DocumentUpload";
+import CredencialSection from "../components/CredencialSection";
 
 export default function Profile() {
   const [user, setUser] = useState(null);
@@ -128,6 +129,8 @@ export default function Profile() {
           </div>
         </div>
       )}
+
+      {patient && <CredencialSection kind="paciente" person={patient} />}
 
       {/* Points banner */}
       {patient && (
