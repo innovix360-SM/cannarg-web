@@ -4,25 +4,18 @@ import { entities } from "@/api/entities";
 import { isRecordLocked } from "@/lib/recordLock";
 import { isServerPurged } from "@/lib/serverPurged";
 import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
-import { useAuth } from "@/lib/AuthContext";
 import { auth } from "@/api/authClient";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
-  User, Shield, Star, Save, Loader2, CheckCircle, AlertCircle, Trash2,
+  User, Shield, Star, CheckCircle, AlertCircle,
   FileText, Clock, CheckCircle2, ChevronRight, Lock,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel,
-  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
-  AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+
 import DocumentUpload from "../components/profile/DocumentUpload";
 
 export default function Profile() {
@@ -73,28 +66,9 @@ export default function Profile() {
     enabled: !!patient?.id,
   });
 
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      if (isNew && !patient) {
-        const created = await entities.Patient.create({ ...form, points: 0, is_verified: false });
-        setPatient(created);
-      } else {
-        await entities.Patient.update(patient.id, { ...form, points: patient?.points ?? 0, is_verified: patient?.is_verified ?? false });
-      }
-      setIsNew(false);
-    },
-    onSuccess: () => toast.success("Perfil guardado correctamente"),
-  });
-
-  const updateField = (field, value) => setForm({ ...form, [field]: value });
-
-  const handleDeleteAccount = async () => {
-    if (patient) {
-      await entities.Patient.delete(patient.id);
-    }
-    auth.logout();
-    toast.success("Cuenta eliminada");
-  };
+  // Perfil de solo lectura: el paciente no edita su fila (los cambios los hacen
+  // admin/médico). Los campos van dentro de un <fieldset disabled>.
+  const updateField = () => {};
 
   const docsComplete = form.dni_front_photo && form.dni_back_photo && form.reprocann_credential;
   // Lock based on what's SAVED in DB (patient state), not form state
@@ -168,6 +142,8 @@ export default function Profile() {
         </div>
       )}
 
+      {/* Campos de solo lectura — fieldset disabled bloquea toda edición */}
+      <fieldset disabled className="space-y-6 min-w-0 border-0 p-0 m-0">
       {/* Personal Info */}
       <div className="bg-white rounded-2xl border border-stone-200/60 p-6 sm:p-8 shadow-sm space-y-6">
         <div className="flex items-center gap-3 pb-4 border-b border-stone-100">
@@ -268,6 +244,7 @@ export default function Profile() {
           locked={credLocked}
         />
       </div>
+      </fieldset>
 
       {/* Contratos */}
       {!isNew && (
@@ -304,48 +281,9 @@ export default function Profile() {
         </div>
       )}
 
-      {/* Save */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" className="rounded-xl gap-2 border-red-200 text-red-500 hover:bg-red-50 select-none">
-              <Trash2 className="w-4 h-4" />
-              Eliminar Cuenta
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>¿Eliminar tu cuenta?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Esta acción es irreversible. Se eliminarán todos tus datos de paciente y se cerrará tu sesión.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleDeleteAccount}
-                className="bg-red-500 hover:bg-red-600 rounded-xl"
-              >
-                Sí, eliminar
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        <Button
-          onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending || !form.full_name || !form.dni_number || locked}
-          className="bg-emerald-600 hover:bg-emerald-700 rounded-xl px-8 gap-2 h-12 select-none"
-          size="lg"
-        >
-          {saveMutation.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          {isNew ? "Crear Perfil" : "Guardar Cambios"}
-        </Button>
-      </div>
+      <p className="text-center text-xs text-stone-400 py-2">
+        Tu perfil es de solo lectura. Para modificar algún dato, contactá a Gran Espíritu.
+      </p>
     </div>
   );
 }
