@@ -82,6 +82,23 @@ function DoctorPendingScreen({ doctor }) {
 // ── Upcoming appointments tab ─────────────────────────────────────────────────
 function TurnosTab({ doctor }) {
   const [view, setView] = useState("upcoming");
+  const [completingId, setCompletingId] = useState(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const markCompleted = async (appt) => {
+    setCompletingId(appt.id);
+    try {
+      const { error } = await supabase.rpc('complete_appointment', { p_appointment_id: appt.id });
+      if (error) throw error;
+      toast({ title: "Turno completado", description: "El paciente quedó activo y vinculado al programa." });
+      queryClient.invalidateQueries({ queryKey: ["doctor-appointments"] });
+    } catch (e) {
+      toast({ title: "No se pudo completar el turno", description: e.message || "Intentá de nuevo.", variant: "destructive" });
+    } finally {
+      setCompletingId(null);
+    }
+  };
 
   const { data: appointments = [], isLoading } = useQuery({
     queryKey: ["doctor-appointments", doctor?.id, view],
@@ -185,6 +202,17 @@ function TurnosTab({ doctor }) {
                 </a>
               )}
             </div>
+          )}
+
+          {(appt.status === 'pending' || appt.status === 'confirmed') && (
+            <button
+              onClick={() => markCompleted(appt)}
+              disabled={completingId === appt.id}
+              className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl px-4 py-2.5 transition-colors disabled:opacity-60"
+            >
+              {completingId === appt.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              Marcar como completado
+            </button>
           )}
         </div>
       ))}
