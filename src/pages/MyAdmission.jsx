@@ -1,15 +1,64 @@
 import React, { useEffect, useState } from "react";
 import { auth } from "@/api/authClient";
+import { supabase } from "@/api/supabaseClient";
 
 import { useQuery } from "@tanstack/react-query";
 import { entities } from "@/api/entities";
 import { useAuth } from "@/lib/AuthContext";
 import {
   Loader2, FileCheck, Calendar, Download, ExternalLink,
-  ShieldCheck, Stethoscope, Clock, ChevronRight,
+  ShieldCheck, Stethoscope, Clock, ChevronRight, Check,
 } from "lucide-react";
 import AdmissionStatusBadge from "@/components/reprocann/AdmissionStatusBadge";
 import { truncateHash } from "@/lib/reprocannCrypto";
+import { MEMBERSHIP_TIERS } from "@/lib/membershipTiers";
+
+function TierSelector({ patient, onChange }) {
+  const [saving, setSaving] = useState(null);
+  const choose = async (key) => {
+    setSaving(key);
+    try {
+      const { error } = await supabase.rpc("set_membership_tier", { p_tier: key });
+      if (error) throw error;
+      onChange(key);
+    } catch (e) {
+      alert(e.message || "No se pudo cambiar el tipo de afiliación.");
+    } finally {
+      setSaving(null);
+    }
+  };
+  return (
+    <div className="bg-white rounded-2xl border border-stone-100 p-5 space-y-4">
+      <div>
+        <p className="font-semibold text-stone-900">Tipo de afiliación</p>
+        <p className="text-xs text-stone-400">Elegí tu plan; podés cambiarlo cuando quieras. (Precios y beneficios a confirmar.)</p>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-3">
+        {MEMBERSHIP_TIERS.map((t) => {
+          const current = patient.membership_tier === t.key;
+          return (
+            <div key={t.key} className={`rounded-xl border-2 p-4 flex flex-col ${current ? "border-emerald-400 bg-emerald-50" : "border-stone-200"}`}>
+              <p className="font-bold text-stone-900">{t.label}</p>
+              <p className="text-sm text-stone-500 mt-0.5">{t.price != null ? `$${t.price} / ${t.period}` : "Precio a confirmar"}</p>
+              <ul className="mt-2 space-y-1 text-xs text-stone-500 flex-1">
+                {t.benefits.map((b, i) => (
+                  <li key={i} className="flex gap-1.5"><Check className="w-3 h-3 text-emerald-500 mt-0.5 shrink-0" />{b}</li>
+                ))}
+              </ul>
+              <button
+                onClick={() => choose(t.key)}
+                disabled={current || saving === t.key}
+                className={`mt-3 h-9 rounded-lg text-sm font-medium transition-colors disabled:opacity-60 ${current ? "bg-emerald-100 text-emerald-700 cursor-default" : "bg-emerald-600 hover:bg-emerald-700 text-white"}`}
+              >
+                {saving === t.key ? "Guardando…" : current ? "Plan actual" : "Elegir"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function MyAdmission() {
   const [user, setUser] = useState(null);
@@ -48,10 +97,16 @@ export default function MyAdmission() {
 
   if (requests.length === 0) {
     return (
-      <div className="text-center py-16 space-y-3">
-        <FileCheck className="w-12 h-12 text-stone-300 mx-auto" />
-        <p className="text-stone-500 font-medium">No solicitaste adhesión a REPROCANN</p>
-        <p className="text-sm text-stone-400">Si no tenés REPROCANN, podés iniciar el trámite desde el registro</p>
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900">Mi adhesión</h1>
+          <p className="text-stone-500 text-sm mt-1">Elegí tu tipo de afiliación a Gran Espíritu</p>
+        </div>
+        <TierSelector patient={patient} onChange={(k) => setPatient((p) => ({ ...p, membership_tier: k }))} />
+        <div className="text-center py-6 space-y-1">
+          <p className="text-sm text-stone-400">Todavía no tenés una solicitud de adhesión a REPROCANN.</p>
+          <p className="text-xs text-stone-400">Si no tenés REPROCANN, podés iniciar el trámite desde el registro.</p>
+        </div>
       </div>
     );
   }
@@ -64,6 +119,8 @@ export default function MyAdmission() {
         <h1 className="text-2xl font-bold text-stone-900">Mi adhesión a REPROCANN</h1>
         <p className="text-stone-500 text-sm mt-1">Estado de tu solicitud de adhesión al programa</p>
       </div>
+
+      <TierSelector patient={patient} onChange={(k) => setPatient((p) => ({ ...p, membership_tier: k }))} />
 
       {/* Status card */}
       <div className="bg-white rounded-2xl border border-stone-100 p-5 space-y-4">
