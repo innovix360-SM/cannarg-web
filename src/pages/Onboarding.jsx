@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DocumentUpload from "../components/profile/DocumentUpload";
+import AltaInstructivo from "../components/reprocann/AltaInstructivo";
 import { resolveProfileRoute, saveProfileType } from "@/lib/profileRouting";
 import { auth } from "@/api/authClient";
 import { buildFormularioText, buildCesionText, buildConsentimientoBilateralText, signPatientDocument } from "@/lib/contracts";
@@ -36,6 +37,8 @@ const PROGRAMA_LABEL = {
   reprocann: "REPROCANN",
   mendocann: "REPRO-MENDOZA · Res. 151/2026",
   libre: "Sin programa",
+  alta_reprocann: "Alta REPROCANN",
+  alta_mendocann: "Alta REPRO-MENDOZA · Res. 151/2026",
 };
 
 export default function Onboarding() {
@@ -43,8 +46,9 @@ export default function Onboarding() {
   const [searchParams] = useSearchParams();
   const programa = searchParams.get("programa"); // 'reprocann' | 'mendocann' | 'libre' | null
   const { user } = useAuth();
-  // If programa is set, skip the choose step and go directly to patient form
-  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "contratos" | "ong" | "success"
+  // If programa is set, skip the choose step and go directly to patient form.
+  // programa === "alta" opens the location step (Mendoza vs resto del país).
+  const [step, setStep] = useState(programa === "alta" ? "ubicacion" : programa ? "patient" : "choose"); // "choose" | "ubicacion" | "patient" | "contratos" | "ong" | "success"
   const [saving, setSaving] = useState(false);
   const [affiliateNumber, setAffiliateNumber] = useState(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -54,14 +58,18 @@ export default function Onboarding() {
   const [patientForm, setPatientForm] = useState({
     full_name: "", dni_number: "", phone: "", email: "",
     password: "", confirmPw: "",
-    province: programa === "mendocann" ? "Mendoza" : "", city: "",
+    province: (programa === "mendocann" || programa === "alta_mendocann") ? "Mendoza" : "", city: "",
     domicilio_real: "",
     date_of_birth: "", medical_condition: "",
     cobertura_salud: "",
     dni_front_photo: "", dni_back_photo: "",
     reprocann_credential: "", reprocann_credential_back: "", reprocann_number: "",
     mendocann_number: "", mendocann_credential: "", mendocann_credential_back: "",
-    programa: programa || "libre",
+    codigo_vinculacion: "",
+    // Las variantes de alta se guardan como su programa real (no "alta_*").
+    programa: programa === "alta_reprocann" ? "reprocann"
+            : programa === "alta_mendocann" ? "mendocann"
+            : (programa || "libre"),
     ong_domicilio: "SEDE N°1 GRAN ESPIRITU AC",
     membership_tier: null,
   });
@@ -265,6 +273,71 @@ export default function Onboarding() {
     );
   }
 
+  if (step === "ubicacion") {
+    const goAlta = (variante, prov) => {
+      navigate(createPageUrl("Onboarding") + `?programa=${variante}`);
+      setPatientForm((f) => ({
+        ...f,
+        programa: variante === "alta_mendocann" ? "mendocann" : "reprocann",
+        province: prov,
+      }));
+      setStep("patient");
+    };
+    return (
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
+        <div className="w-full max-w-xl">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl shadow-xl shadow-emerald-500/25 mb-4">
+              <Leaf className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-white">¿Dónde vivís?</h1>
+            <p className="text-white/60 mt-2">Según tu provincia iniciamos el trámite que te corresponde.</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <button
+              onClick={() => goAlta("alta_mendocann", "Mendoza")}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-violet-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-violet-100 transition-colors">
+                <FileCheck className="w-7 h-7 text-violet-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Vivo en Mendoza</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Iniciás el alta en <strong>REPRO-MENDOZA</strong>, el programa provincial (Res. 151/2026).
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-violet-600">
+                Continuar <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => goAlta("alta_reprocann", "")}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-amber-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-amber-100 transition-colors">
+                <Shield className="w-7 h-7 text-amber-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Vivo en otra provincia</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Iniciás el alta en <strong>REPROCANN</strong>, el programa nacional.
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-amber-600">
+                Continuar <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+          </div>
+
+          <div className="text-center mt-8">
+            <button onClick={() => setStep("choose")} className="text-sm text-white/40 hover:text-white/70 underline">
+              ← Volver
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (step === "choose") {
     return (
       <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
@@ -296,7 +369,7 @@ export default function Onboarding() {
           {/* Cards */}
           <div className="grid sm:grid-cols-2 gap-4">
             <button
-              onClick={() => setStep("patient")}
+              onClick={() => setStep("ubicacion")}
               className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/10 transition-all duration-300"
             >
               <div className="w-14 h-14 bg-emerald-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-emerald-100 transition-colors">
@@ -333,9 +406,11 @@ export default function Onboarding() {
   }
 
   if (step === "patient") {
-    const isMendocann = programa === "mendocann";
-    const isReprocann = programa === "reprocann";
-    const isLibre = !programa || programa === "libre";
+    const isAltaReprocann = programa === "alta_reprocann";
+    const isAltaMendocann = programa === "alta_mendocann";
+    const isAlta = isAltaReprocann || isAltaMendocann;
+    const isMendocann = programa === "mendocann" || isAltaMendocann;
+    const isReprocann = programa === "reprocann" || isAltaReprocann;
 
     return (
       <div className="min-h-screen bg-transparent py-10 px-4">
@@ -388,8 +463,8 @@ export default function Onboarding() {
                 <label className="text-sm font-medium text-stone-700">Teléfono</label>
                 <Input value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="rounded-xl" />
               </div>
-              {/* Program-specific credential field */}
-              {isMendocann ? (
+              {/* Program-specific credential field — oculto en modo alta (todavía no tienen credencial) */}
+              {isAlta ? null : isMendocann ? (
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-violet-700">N° REPRO-MENDOZA *</label>
                   <Input
@@ -482,7 +557,7 @@ export default function Onboarding() {
                 <DocumentUpload label="DNI - Frente" currentUrl={patientForm.dni_front_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_front_photo: url })} />
                 <DocumentUpload label="DNI - Dorso" currentUrl={patientForm.dni_back_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_back_photo: url })} />
               </div>
-              {isMendocann ? (
+              {isAlta ? null : isMendocann ? (
                 <div className="grid sm:grid-cols-2 gap-4">
                   <DocumentUpload
                     label="Credencial REPRO-MENDOZA - Frente"
@@ -516,6 +591,26 @@ export default function Onboarding() {
                 />
               )}
             </div>
+
+            {/* Alta: instructivo + código de vinculación */}
+            {isAlta && (
+              <div className="border-t border-stone-100 pt-5 space-y-4">
+                <p className="text-sm font-semibold text-stone-700">Vinculación con la ONG</p>
+                <AltaInstructivo platform={isAltaMendocann ? "mendoza_por_mi" : "mi_argentina"} />
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-stone-700">Código de vinculación *</label>
+                  <Input
+                    value={patientForm.codigo_vinculacion}
+                    onChange={(e) => setPatientForm({ ...patientForm, codigo_vinculacion: e.target.value })}
+                    placeholder="Pegá acá el código que te dio la plataforma"
+                    className="rounded-xl"
+                  />
+                  <p className="text-xs text-stone-400">
+                    Lo obtenés al cargarte como autocultivador en {isAltaMendocann ? "Mendoza por Mí" : "Mi Argentina"} (ver pasos arriba).
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Account creation — only shown when not yet authenticated */}
             {!user && (
@@ -564,7 +659,7 @@ export default function Onboarding() {
             </p>
             <Button
               onClick={handleNextToContratos}
-              disabled={saving || !patientForm.full_name || !patientForm.dni_number}
+              disabled={saving || !patientForm.full_name || !patientForm.dni_number || (isAlta && !patientForm.codigo_vinculacion.trim())}
               className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base gap-2"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}

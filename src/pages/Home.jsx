@@ -497,7 +497,7 @@ function GELanding({ navigate }) {
 
               {/* Sin programa */}
               <button
-                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=libre")}
+                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=alta")}
                 className="group w-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 rounded-xl px-5 py-4 text-left flex items-center gap-4 transition-all duration-200"
               >
                 <div className="w-11 h-11 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
