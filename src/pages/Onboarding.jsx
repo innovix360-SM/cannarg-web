@@ -4,7 +4,7 @@ import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
 import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
-import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck, ChevronDown, CheckCircle2 } from "lucide-react";
+import { Leaf, User, Building2, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck, ChevronDown, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,15 @@ const PROVINCES = [
   "Entre Ríos", "Salta", "Misiones", "Chaco", "Corrientes", "Santiago del Estero",
   "San Juan", "Jujuy", "Río Negro", "Neuquén", "Formosa", "Chubut",
   "San Luis", "Catamarca", "La Rioja", "La Pampa", "Santa Cruz", "Tierra del Fuego"
+];
+
+const MEDICAL_CONDITIONS = [
+  "Dolor crónico",
+  "Psicopatología",
+  "Nutrición",
+  "Presión ocular",
+  "Paciente oncológico",
+  "Otro",
 ];
 
 // programa: 'reprocann' | 'mendocann' | 'libre' | null
@@ -50,10 +59,10 @@ export default function Onboarding() {
     date_of_birth: "", medical_condition: "",
     cobertura_salud: "",
     dni_front_photo: "", dni_back_photo: "",
-    reprocann_credential: "", reprocann_number: "",
-    mendocann_number: "", mendocann_credential: "",
+    reprocann_credential: "", reprocann_credential_back: "", reprocann_number: "",
+    mendocann_number: "", mendocann_credential: "", mendocann_credential_back: "",
     programa: programa || "libre",
-    ong_domicilio: "RUTA NAC. 40 KM 3344, CAPDEVILLA, LAS HERAS, MENDOZA",
+    ong_domicilio: "SEDE N°1 GRAN ESPIRITU AC",
     membership_tier: null,
   });
   const [signupError, setSignupError] = useState("");
@@ -285,7 +294,7 @@ export default function Onboarding() {
           </div>
 
           {/* Cards */}
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <button
               onClick={() => setStep("patient")}
               className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/10 transition-all duration-300"
@@ -314,22 +323,6 @@ export default function Onboarding() {
                 Registrá tu organización y conectate con pacientes que necesitan tu ayuda.
               </p>
               <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-blue-600">
-                Crear cuenta <ArrowRight className="w-4 h-4" />
-              </div>
-            </button>
-
-            <button
-              onClick={() => navigate(createPageUrl("DoctorProfile"))}
-              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 transition-all duration-300"
-            >
-              <div className="w-14 h-14 bg-violet-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-violet-100 transition-colors">
-                <Stethoscope className="w-7 h-7 text-violet-600" />
-              </div>
-              <h2 className="text-xl font-bold text-stone-900 mb-2">Soy Médico</h2>
-              <p className="text-sm text-stone-500 leading-relaxed">
-                Ofrecé consultas, emití certificados REPROCANN y gestioná tus turnos.
-              </p>
-              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-violet-600">
                 Crear cuenta <ArrowRight className="w-4 h-4" />
               </div>
             </button>
@@ -395,15 +388,6 @@ export default function Onboarding() {
                 <label className="text-sm font-medium text-stone-700">Teléfono</label>
                 <Input value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="rounded-xl" />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-stone-700">Cobertura de salud</label>
-                <Input
-                  value={patientForm.cobertura_salud}
-                  onChange={(e) => setPatientForm({ ...patientForm, cobertura_salud: e.target.value })}
-                  className="rounded-xl"
-                  placeholder="Ej: OSEP, PAMI, prepaga, sin cobertura"
-                />
-              </div>
               {/* Program-specific credential field */}
               {isMendocann ? (
                 <div className="space-y-1.5">
@@ -416,13 +400,21 @@ export default function Onboarding() {
                   />
                 </div>
               ) : isReprocann ? (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 sm:col-span-2">
                   <label className="text-sm font-medium text-amber-700">Id de trámite *</label>
                   <Input
                     value={patientForm.reprocann_number}
                     onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })}
                     className="rounded-xl border-amber-200"
                     placeholder="REP-2024-XXXXX"
+                  />
+                  <p className="text-xs text-stone-500">
+                    Lo encontrás al <strong>dorso de tu credencial REPROCANN</strong>, bajo el título "Id trámite":
+                  </p>
+                  <img
+                    src="/reprocann-id-tramite.jpg"
+                    alt="Ejemplo: ubicación del Id de trámite al dorso de la credencial REPROCANN"
+                    className="w-full max-w-xs rounded-xl border border-amber-200 shadow-sm"
                   />
                 </div>
               ) : (
@@ -453,7 +445,9 @@ export default function Onboarding() {
                 <Input value={patientForm.city} onChange={(e) => setPatientForm({ ...patientForm, city: e.target.value })} className="rounded-xl" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-sm font-medium text-stone-700">Domicilio real del paciente</label>
+                <label className="text-sm font-medium text-stone-700">
+                  {isReprocann ? "Domicilio declarado en REPROCANN" : isMendocann ? "Domicilio declarado en REPRO-MENDOZA" : "Domicilio real del paciente"}
+                </label>
                 <Input
                   value={patientForm.domicilio_real}
                   onChange={(e) => setPatientForm({ ...patientForm, domicilio_real: e.target.value })}
@@ -471,7 +465,13 @@ export default function Onboarding() {
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-sm font-medium text-stone-700">Condición médica</label>
-                <Textarea value={patientForm.medical_condition} onChange={(e) => setPatientForm({ ...patientForm, medical_condition: e.target.value })} className="rounded-xl" rows={2} />
+                <Select
+                  value={patientForm.medical_condition}
+                  onValueChange={(v) => setPatientForm({ ...patientForm, medical_condition: v })}
+                >
+                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Seleccioná (opcional)" /></SelectTrigger>
+                  <SelectContent>{MEDICAL_CONDITIONS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -483,22 +483,31 @@ export default function Onboarding() {
                 <DocumentUpload label="DNI - Dorso" currentUrl={patientForm.dni_back_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_back_photo: url })} />
               </div>
               {isMendocann ? (
-                <>
+                <div className="grid sm:grid-cols-2 gap-4">
                   <DocumentUpload
-                    label="Credencial REPRO-MENDOZA (Res. 151/2026)"
+                    label="Credencial REPRO-MENDOZA - Frente"
                     currentUrl={patientForm.mendocann_credential}
                     onUpload={(url) => setPatientForm({ ...patientForm, mendocann_credential: url })}
                   />
-                  <div className="bg-violet-50 rounded-xl p-3 text-xs text-violet-700 border border-violet-200">
-                    Programa REPRO-MENDOZA: ONG hasta 150 pacientes / 9 plantas c/u. Inscripción 300 UT. Plataforma Mendoza por Mí.
-                  </div>
-                </>
+                  <DocumentUpload
+                    label="Credencial REPRO-MENDOZA - Dorso"
+                    currentUrl={patientForm.mendocann_credential_back}
+                    onUpload={(url) => setPatientForm({ ...patientForm, mendocann_credential_back: url })}
+                  />
+                </div>
               ) : isReprocann ? (
-                <DocumentUpload
-                  label="Credencial REPROCANN"
-                  currentUrl={patientForm.reprocann_credential}
-                  onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })}
-                />
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <DocumentUpload
+                    label="Credencial REPROCANN - Frente"
+                    currentUrl={patientForm.reprocann_credential}
+                    onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })}
+                  />
+                  <DocumentUpload
+                    label="Credencial REPROCANN - Dorso"
+                    currentUrl={patientForm.reprocann_credential_back}
+                    onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential_back: url })}
+                  />
+                </div>
               ) : (
                 <DocumentUpload
                   label="Credencial REPROCANN (opcional)"
