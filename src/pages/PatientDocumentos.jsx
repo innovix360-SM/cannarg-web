@@ -4,7 +4,7 @@ import { auth } from "@/api/authClient";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   FileText, Shield, Users, Key, Download, Upload, CheckCircle2,
-  Clock, AlertTriangle, Loader2, ChevronDown, ChevronUp, Lock,
+  Clock, AlertTriangle, Loader2, Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -73,7 +73,6 @@ const COLOR = {
 };
 
 function DocCard({ type, patient, ong, contract, privateKey, publicKey, onSigned, disabled }) {
-  const [expanded, setExpanded] = useState(false);
   const [signing, setSigning] = useState(false);
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -81,8 +80,6 @@ function DocCard({ type, patient, ong, contract, privateKey, publicKey, onSigned
   const meta = DOC_META[type];
   const c = COLOR[meta.color];
   const Icon = meta.icon;
-
-  const docText = patient && ong ? meta.getText({ patient, ong }) : "";
 
   const isSigned = !!contract;
   const isPendingCountersign = contract?.status === "pending_countersign";
@@ -151,26 +148,6 @@ function DocCard({ type, patient, ong, contract, privateKey, publicKey, onSigned
           </div>
         )}
       </div>
-
-      {/* Document preview (expandable) */}
-      {docText && (
-        <div className="border-t border-stone-100">
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="w-full flex items-center justify-between px-5 py-3 text-sm text-stone-500 hover:bg-stone-50 transition-colors"
-          >
-            <span>Ver texto del documento</span>
-            {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-          {expanded && (
-            <div className="px-5 pb-4">
-              <pre className="text-xs text-stone-600 whitespace-pre-wrap font-sans leading-relaxed bg-stone-50 rounded-xl p-4 max-h-64 overflow-y-auto border border-stone-100">
-                {docText}
-              </pre>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Sign action */}
       {!isSigned && (
