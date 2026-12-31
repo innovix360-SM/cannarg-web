@@ -4,12 +4,13 @@ import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
 import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
-import { Leaf, User, Building2, Stethoscope, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck, ChevronDown, CheckCircle2 } from "lucide-react";
+import { Leaf, User, Building2, ArrowRight, Loader2, Check, FileText, LogIn, Shield, FileCheck, ChevronDown, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DocumentUpload from "../components/profile/DocumentUpload";
+import AltaInstructivo from "../components/reprocann/AltaInstructivo";
 import { resolveProfileRoute, saveProfileType } from "@/lib/profileRouting";
 import { auth } from "@/api/authClient";
 import { buildFormularioText, buildCesionText, buildConsentimientoBilateralText, signPatientDocument } from "@/lib/contracts";
@@ -22,11 +23,22 @@ const PROVINCES = [
   "San Luis", "Catamarca", "La Rioja", "La Pampa", "Santa Cruz", "Tierra del Fuego"
 ];
 
+const MEDICAL_CONDITIONS = [
+  "Dolor crónico",
+  "Psicopatología",
+  "Nutrición",
+  "Presión ocular",
+  "Paciente oncológico",
+  "Otro",
+];
+
 // programa: 'reprocann' | 'mendocann' | 'libre' | null
 const PROGRAMA_LABEL = {
   reprocann: "REPROCANN",
   mendocann: "REPRO-MENDOZA · Res. 151/2026",
   libre: "Sin programa",
+  alta_reprocann: "Alta REPROCANN",
+  alta_mendocann: "Alta REPRO-MENDOZA · Res. 151/2026",
 };
 
 export default function Onboarding() {
@@ -34,8 +46,9 @@ export default function Onboarding() {
   const [searchParams] = useSearchParams();
   const programa = searchParams.get("programa"); // 'reprocann' | 'mendocann' | 'libre' | null
   const { user } = useAuth();
-  // If programa is set, skip the choose step and go directly to patient form
-  const [step, setStep] = useState(programa ? "patient" : "choose"); // "choose" | "patient" | "contratos" | "ong" | "success"
+  // If programa is set, skip the choose step and go directly to patient form.
+  // programa === "alta" opens the location step (Mendoza vs resto del país).
+  const [step, setStep] = useState(programa === "alta" ? "ubicacion" : programa ? "patient" : "choose"); // "choose" | "ubicacion" | "patient" | "contratos" | "ong" | "success"
   const [saving, setSaving] = useState(false);
   const [affiliateNumber, setAffiliateNumber] = useState(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -45,15 +58,19 @@ export default function Onboarding() {
   const [patientForm, setPatientForm] = useState({
     full_name: "", dni_number: "", phone: "", email: "",
     password: "", confirmPw: "",
-    province: programa === "mendocann" ? "Mendoza" : "", city: "",
+    province: (programa === "mendocann" || programa === "alta_mendocann") ? "Mendoza" : "", city: "",
     domicilio_real: "",
     date_of_birth: "", medical_condition: "",
     cobertura_salud: "",
     dni_front_photo: "", dni_back_photo: "",
-    reprocann_credential: "", reprocann_number: "",
-    mendocann_number: "", mendocann_credential: "",
-    programa: programa || "libre",
-    ong_domicilio: "RUTA NAC. 40 KM 3344, CAPDEVILLA, LAS HERAS, MENDOZA",
+    reprocann_credential: "", reprocann_credential_back: "", reprocann_number: "",
+    mendocann_number: "", mendocann_credential: "", mendocann_credential_back: "",
+    codigo_vinculacion: "",
+    // Las variantes de alta se guardan como su programa real (no "alta_*").
+    programa: programa === "alta_reprocann" ? "reprocann"
+            : programa === "alta_mendocann" ? "mendocann"
+            : (programa || "libre"),
+    ong_domicilio: "SEDE N°1 GRAN ESPIRITU AC",
     membership_tier: null,
   });
   const [signupError, setSignupError] = useState("");
@@ -256,6 +273,71 @@ export default function Onboarding() {
     );
   }
 
+  if (step === "ubicacion") {
+    const goAlta = (variante, prov) => {
+      navigate(createPageUrl("Onboarding") + `?programa=${variante}`);
+      setPatientForm((f) => ({
+        ...f,
+        programa: variante === "alta_mendocann" ? "mendocann" : "reprocann",
+        province: prov,
+      }));
+      setStep("patient");
+    };
+    return (
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
+        <div className="w-full max-w-xl">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl shadow-xl shadow-emerald-500/25 mb-4">
+              <Leaf className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-white">¿Dónde vivís?</h1>
+            <p className="text-white/60 mt-2">Según tu provincia iniciamos el trámite que te corresponde.</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <button
+              onClick={() => goAlta("alta_mendocann", "Mendoza")}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-violet-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-violet-100 transition-colors">
+                <FileCheck className="w-7 h-7 text-violet-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Vivo en Mendoza</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Iniciás el alta en <strong>REPRO-MENDOZA</strong>, el programa provincial (Res. 151/2026).
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-violet-600">
+                Continuar <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+
+            <button
+              onClick={() => goAlta("alta_reprocann", "")}
+              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-300"
+            >
+              <div className="w-14 h-14 bg-amber-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-amber-100 transition-colors">
+                <Shield className="w-7 h-7 text-amber-600" />
+              </div>
+              <h2 className="text-xl font-bold text-stone-900 mb-2">Vivo en otra provincia</h2>
+              <p className="text-sm text-stone-500 leading-relaxed">
+                Iniciás el alta en <strong>REPROCANN</strong>, el programa nacional.
+              </p>
+              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-amber-600">
+                Continuar <ArrowRight className="w-4 h-4" />
+              </div>
+            </button>
+          </div>
+
+          <div className="text-center mt-8">
+            <button onClick={() => setStep("choose")} className="text-sm text-white/40 hover:text-white/70 underline">
+              ← Volver
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (step === "choose") {
     return (
       <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
@@ -285,9 +367,9 @@ export default function Onboarding() {
           </div>
 
           {/* Cards */}
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <button
-              onClick={() => setStep("patient")}
+              onClick={() => setStep("ubicacion")}
               className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/10 transition-all duration-300"
             >
               <div className="w-14 h-14 bg-emerald-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-emerald-100 transition-colors">
@@ -317,22 +399,6 @@ export default function Onboarding() {
                 Crear cuenta <ArrowRight className="w-4 h-4" />
               </div>
             </button>
-
-            <button
-              onClick={() => navigate(createPageUrl("DoctorProfile"))}
-              className="group text-left bg-white rounded-2xl border-2 border-stone-200 p-6 hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/10 transition-all duration-300"
-            >
-              <div className="w-14 h-14 bg-violet-50 rounded-xl flex items-center justify-center mb-4 group-hover:bg-violet-100 transition-colors">
-                <Stethoscope className="w-7 h-7 text-violet-600" />
-              </div>
-              <h2 className="text-xl font-bold text-stone-900 mb-2">Soy Médico</h2>
-              <p className="text-sm text-stone-500 leading-relaxed">
-                Ofrecé consultas, emití certificados REPROCANN y gestioná tus turnos.
-              </p>
-              <div className="mt-5 flex items-center gap-1.5 text-sm font-medium text-violet-600">
-                Crear cuenta <ArrowRight className="w-4 h-4" />
-              </div>
-            </button>
           </div>
         </div>
       </div>
@@ -340,9 +406,11 @@ export default function Onboarding() {
   }
 
   if (step === "patient") {
-    const isMendocann = programa === "mendocann";
-    const isReprocann = programa === "reprocann";
-    const isLibre = !programa || programa === "libre";
+    const isAltaReprocann = programa === "alta_reprocann";
+    const isAltaMendocann = programa === "alta_mendocann";
+    const isAlta = isAltaReprocann || isAltaMendocann;
+    const isMendocann = programa === "mendocann" || isAltaMendocann;
+    const isReprocann = programa === "reprocann" || isAltaReprocann;
 
     return (
       <div className="min-h-screen bg-transparent py-10 px-4">
@@ -395,17 +463,8 @@ export default function Onboarding() {
                 <label className="text-sm font-medium text-stone-700">Teléfono</label>
                 <Input value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="rounded-xl" />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-stone-700">Cobertura de salud</label>
-                <Input
-                  value={patientForm.cobertura_salud}
-                  onChange={(e) => setPatientForm({ ...patientForm, cobertura_salud: e.target.value })}
-                  className="rounded-xl"
-                  placeholder="Ej: OSEP, PAMI, prepaga, sin cobertura"
-                />
-              </div>
-              {/* Program-specific credential field */}
-              {isMendocann ? (
+              {/* Program-specific credential field — oculto en modo alta (todavía no tienen credencial) */}
+              {isAlta ? null : isMendocann ? (
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-violet-700">N° REPRO-MENDOZA *</label>
                   <Input
@@ -416,13 +475,21 @@ export default function Onboarding() {
                   />
                 </div>
               ) : isReprocann ? (
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 sm:col-span-2">
                   <label className="text-sm font-medium text-amber-700">Id de trámite *</label>
                   <Input
                     value={patientForm.reprocann_number}
                     onChange={(e) => setPatientForm({ ...patientForm, reprocann_number: e.target.value })}
                     className="rounded-xl border-amber-200"
                     placeholder="REP-2024-XXXXX"
+                  />
+                  <p className="text-xs text-stone-500">
+                    Lo encontrás al <strong>dorso de tu credencial REPROCANN</strong>, bajo el título "Id trámite":
+                  </p>
+                  <img
+                    src="/reprocann-id-tramite.jpg"
+                    alt="Ejemplo: ubicación del Id de trámite al dorso de la credencial REPROCANN"
+                    className="w-full max-w-xs rounded-xl border border-amber-200 shadow-sm"
                   />
                 </div>
               ) : (
@@ -453,7 +520,9 @@ export default function Onboarding() {
                 <Input value={patientForm.city} onChange={(e) => setPatientForm({ ...patientForm, city: e.target.value })} className="rounded-xl" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-sm font-medium text-stone-700">Domicilio real del paciente</label>
+                <label className="text-sm font-medium text-stone-700">
+                  {isReprocann ? "Domicilio declarado en REPROCANN" : isMendocann ? "Domicilio declarado en REPRO-MENDOZA" : "Domicilio real del paciente"}
+                </label>
                 <Input
                   value={patientForm.domicilio_real}
                   onChange={(e) => setPatientForm({ ...patientForm, domicilio_real: e.target.value })}
@@ -471,7 +540,13 @@ export default function Onboarding() {
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-sm font-medium text-stone-700">Condición médica</label>
-                <Textarea value={patientForm.medical_condition} onChange={(e) => setPatientForm({ ...patientForm, medical_condition: e.target.value })} className="rounded-xl" rows={2} />
+                <Select
+                  value={patientForm.medical_condition}
+                  onValueChange={(v) => setPatientForm({ ...patientForm, medical_condition: v })}
+                >
+                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Seleccioná (opcional)" /></SelectTrigger>
+                  <SelectContent>{MEDICAL_CONDITIONS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -482,23 +557,32 @@ export default function Onboarding() {
                 <DocumentUpload label="DNI - Frente" currentUrl={patientForm.dni_front_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_front_photo: url })} />
                 <DocumentUpload label="DNI - Dorso" currentUrl={patientForm.dni_back_photo} onUpload={(url) => setPatientForm({ ...patientForm, dni_back_photo: url })} />
               </div>
-              {isMendocann ? (
-                <>
+              {isAlta ? null : isMendocann ? (
+                <div className="grid sm:grid-cols-2 gap-4">
                   <DocumentUpload
-                    label="Credencial REPRO-MENDOZA (Res. 151/2026)"
+                    label="Credencial REPRO-MENDOZA - Frente"
                     currentUrl={patientForm.mendocann_credential}
                     onUpload={(url) => setPatientForm({ ...patientForm, mendocann_credential: url })}
                   />
-                  <div className="bg-violet-50 rounded-xl p-3 text-xs text-violet-700 border border-violet-200">
-                    Programa REPRO-MENDOZA: ONG hasta 150 pacientes / 9 plantas c/u. Inscripción 300 UT. Plataforma Mendoza por Mí.
-                  </div>
-                </>
+                  <DocumentUpload
+                    label="Credencial REPRO-MENDOZA - Dorso"
+                    currentUrl={patientForm.mendocann_credential_back}
+                    onUpload={(url) => setPatientForm({ ...patientForm, mendocann_credential_back: url })}
+                  />
+                </div>
               ) : isReprocann ? (
-                <DocumentUpload
-                  label="Credencial REPROCANN"
-                  currentUrl={patientForm.reprocann_credential}
-                  onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })}
-                />
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <DocumentUpload
+                    label="Credencial REPROCANN - Frente"
+                    currentUrl={patientForm.reprocann_credential}
+                    onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential: url })}
+                  />
+                  <DocumentUpload
+                    label="Credencial REPROCANN - Dorso"
+                    currentUrl={patientForm.reprocann_credential_back}
+                    onUpload={(url) => setPatientForm({ ...patientForm, reprocann_credential_back: url })}
+                  />
+                </div>
               ) : (
                 <DocumentUpload
                   label="Credencial REPROCANN (opcional)"
@@ -507,6 +591,26 @@ export default function Onboarding() {
                 />
               )}
             </div>
+
+            {/* Alta: instructivo + código de vinculación */}
+            {isAlta && (
+              <div className="border-t border-stone-100 pt-5 space-y-4">
+                <p className="text-sm font-semibold text-stone-700">Vinculación con la ONG</p>
+                <AltaInstructivo platform={isAltaMendocann ? "mendoza_por_mi" : "mi_argentina"} />
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-stone-700">Código de vinculación *</label>
+                  <Input
+                    value={patientForm.codigo_vinculacion}
+                    onChange={(e) => setPatientForm({ ...patientForm, codigo_vinculacion: e.target.value })}
+                    placeholder="Pegá acá el código que te dio la plataforma"
+                    className="rounded-xl"
+                  />
+                  <p className="text-xs text-stone-400">
+                    Lo obtenés al cargarte como autocultivador en {isAltaMendocann ? "Mendoza por Mí" : "Mi Argentina"} (ver pasos arriba).
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Account creation — only shown when not yet authenticated */}
             {!user && (
@@ -555,7 +659,7 @@ export default function Onboarding() {
             </p>
             <Button
               onClick={handleNextToContratos}
-              disabled={saving || !patientForm.full_name || !patientForm.dni_number}
+              disabled={saving || !patientForm.full_name || !patientForm.dni_number || (isAlta && !patientForm.codigo_vinculacion.trim())}
               className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base gap-2"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}

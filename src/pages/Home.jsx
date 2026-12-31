@@ -11,7 +11,7 @@ import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 import {
   User, ArrowRight, LogIn, ChevronRight,
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
-  ClipboardList, Calendar, Mail, Lock, Loader2, Stethoscope, Phone,
+  ClipboardList, Calendar, Mail, Lock, Loader2, Phone,
   ShieldCheck, Award, BadgeCheck, Building2, CheckCircle2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -437,11 +437,11 @@ function GELanding({ navigate }) {
             </div>
           </div>
         ) : !showPatientOptions ? (
-          <div className="grid sm:grid-cols-2 gap-5 w-full max-w-lg">
+          <div className="w-full max-w-sm">
             {/* Pacientes */}
             <button
               onClick={() => setShowPatientOptions(true)}
-              className="group relative bg-white/[0.04] hover:bg-white/[0.08] border border-amber-500/20 hover:border-amber-500/50 rounded-2xl p-7 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-amber-900/20"
+              className="group relative w-full bg-white/[0.04] hover:bg-white/[0.08] border border-amber-500/20 hover:border-amber-500/50 rounded-2xl p-7 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-amber-900/20"
             >
               <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4 group-hover:bg-amber-500/20 transition-colors">
                 <User className="w-6 h-6 text-amber-400" />
@@ -450,21 +450,6 @@ function GELanding({ navigate }) {
               <p className="text-sm text-white/40 leading-relaxed">Registrate y accedé al tratamiento con cannabis medicinal</p>
               <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-amber-400">
                 Ver opciones <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
-            {/* Médico */}
-            <button
-              onClick={() => navigate(createPageUrl("DoctorProfile"))}
-              className="group relative bg-white/[0.04] hover:bg-white/[0.08] border border-emerald-500/20 hover:border-emerald-500/50 rounded-2xl p-7 text-left transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-900/20"
-            >
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mb-4 group-hover:bg-emerald-500/20 transition-colors">
-                <Stethoscope className="w-6 h-6 text-emerald-400" />
-              </div>
-              <h2 className="text-xl font-bold text-white mb-1.5">Médico Especialista</h2>
-              <p className="text-sm text-white/40 leading-relaxed">Sumáte a la red y acompañá pacientes en su tratamiento</p>
-              <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-emerald-400">
-                Registrarme <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </button>
           </div>
@@ -512,7 +497,7 @@ function GELanding({ navigate }) {
 
               {/* Sin programa */}
               <button
-                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=libre")}
+                onClick={() => navigate(createPageUrl("Onboarding") + "?programa=alta")}
                 className="group w-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 rounded-xl px-5 py-4 text-left flex items-center gap-4 transition-all duration-200"
               >
                 <div className="w-11 h-11 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
@@ -530,7 +515,7 @@ function GELanding({ navigate }) {
 
         {/* Footer */}
         <p className="mt-14 text-white/20 text-xs text-center">
-          Ley 27.350 · Cannabis medicinal · Mendoza, Argentina
+          Cannabis medicinal · Mendoza, Argentina
         </p>
       </div>
 
@@ -597,12 +582,12 @@ function GELanding({ navigate }) {
 
           </div>
 
-          {/* Partner note */}
+          {/* ARICCAME licenses */}
           <div className="mt-8 flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] rounded-xl px-5 py-4">
-            <Leaf className="w-4 h-4 text-white/25 shrink-0" />
+            <Award className="w-4 h-4 text-amber-400/50 shrink-0" />
             <p className="text-xs text-white/30 leading-relaxed">
-              Producción, banco de semillas e investigación realizados por <span className="text-white/50">Cultivando Conciencias</span>,
-              entidad habilitada por ARICCAME con licencias industriales, agrícolas y de propagación de cannabis (Resols. 2025-25, 2025-42, 2026-201).
+              Producción, banco de semillas e investigación amparados por licencias de <span className="text-white/50">ARICCAME</span>:
+              industrial, agrícola y de propagación de cannabis (Resols. 2025-25, 2025-42 y 2026-201).
             </p>
           </div>
         </div>
