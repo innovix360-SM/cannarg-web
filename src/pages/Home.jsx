@@ -14,6 +14,7 @@ import {
   Leaf, Shield, FileCheck, Store, FileText, CalendarClock,
   ClipboardList, Calendar, Mail, Lock, Loader2, Phone,
   ShieldCheck, Award, BadgeCheck, Building2, CheckCircle2,
+  Eye, EyeOff,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/api/authClient";
@@ -427,6 +428,7 @@ function GELanding({ navigate }) {
   const [showLogin, setShowLogin] = useState(false);
   const [loginId, setLoginId] = useState("");
   const [loginPw, setLoginPw] = useState("");
+  const [showLoginPw, setShowLoginPw] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
 
@@ -511,13 +513,22 @@ function GELanding({ navigate }) {
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
                 <input
-                  type="password"
+                  type={showLoginPw ? "text" : "password"}
                   placeholder="Contraseña"
                   value={loginPw}
                   onChange={(e) => setLoginPw(e.target.value)}
                   required
-                  className="w-full h-12 pl-10 pr-4 rounded-xl bg-white/[0.07] border border-white/10 text-white placeholder:text-white/25 text-sm focus:outline-none focus:border-amber-500/50 focus:bg-white/[0.10] transition-all"
+                  className="w-full h-12 pl-10 pr-10 rounded-xl bg-white/[0.07] border border-white/10 text-white placeholder:text-white/25 text-sm focus:outline-none focus:border-amber-500/50 focus:bg-white/[0.10] transition-all"
                 />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowLoginPw((s) => !s)}
+                  aria-label={showLoginPw ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70"
+                >
+                  {showLoginPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               <button
                 type="submit"

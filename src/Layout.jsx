@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { entities } from "@/api/entities";
+import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import {
   Home,
@@ -27,18 +28,18 @@ import {
 import { Button } from "@/components/ui/button";
 
 // Root pages show logo; sub-pages show back arrow on mobile
-const ROOT_PAGES = ["Home", "Dispensaries", "Chat", "Profile", "Transactions", "Rewards", "MyOrders", "DispensaryOrders", "AdminPanel", "AdminContracts", "DoctorDashboard", "DoctorProfile"];
+const ROOT_PAGES = ["Home", "Dispensaries", "Chat", "Buzon", "Profile", "Transactions", "Rewards", "MyOrders", "DispensaryOrders", "AdminPanel", "AdminContracts", "DoctorDashboard", "DoctorProfile"];
 
 // Navegación para médicos
 const DOCTOR_NAV_ITEMS = [
   { name: "Mi Panel", page: "DoctorDashboard", icon: Stethoscope },
-  { name: "Mensajes", page: "Chat", icon: MessageCircle },
+  { name: "Buzón", page: "Buzon", icon: MessageCircle },
   { name: "Mi Perfil", page: "DoctorProfile", icon: User },
 ];
 
 const DOCTOR_BOTTOM_TABS = [
   { name: "Panel", page: "DoctorDashboard", icon: Stethoscope },
-  { name: "Mensajes", page: "Chat", icon: MessageCircle },
+  { name: "Buzón", page: "Buzon", icon: MessageCircle },
   { name: "Perfil", page: "DoctorProfile", icon: User },
 ];
 
@@ -48,20 +49,27 @@ const NAV_ITEMS = [
   { name: "Documentos", page: "PatientDocumentos", icon: FileText },
   { name: "Dispensario", page: "Dispensaries", icon: Store },
   { name: "Mi Adhesión", page: "MyAdmission", icon: ClipboardList },
+  { name: "Buzón", page: "Buzon", icon: MessageCircle },
   { name: "Mi Perfil", page: "Profile", icon: User },
 ];
 
-// Bottom tab bar mobile — 4 ítems clave
+// Bottom tab bar mobile
 const BOTTOM_TABS = [
   { name: "Inicio", page: "Home", icon: Home },
-  { name: "Documentos", page: "PatientDocumentos", icon: FileText },
   { name: "Dispensario", page: "Dispensaries", icon: Store },
+  { name: "Buzón", page: "Buzon", icon: MessageCircle },
   { name: "Perfil", page: "Profile", icon: User },
+];
+
+// Mesa de ayuda: nav mínima (solo buzón)
+const MESA_NAV = [
+  { name: "Buzón", page: "Buzon", icon: MessageCircle },
 ];
 
 export default function Layout({ children, currentPageName }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDoctor, setIsDoctor] = useState(null); // null = aún verificando
+  const [isMesa, setIsMesa] = useState(false);
   const { user, logout: authLogout } = useAuth();
   const navigate = useNavigate();
 
@@ -72,9 +80,15 @@ export default function Layout({ children, currentPageName }) {
     entities.Doctor.filter({ user_email: user.email })
       .then(docs => setIsDoctor(docs.length > 0))
       .catch(() => setIsDoctor(false));
-  }, [user?.email]);
+    if (user?.id) {
+      supabase.from('support_desk').select('id').eq('id', user.id).maybeSingle()
+        .then(({ data }) => setIsMesa(!!data))
+        .catch(() => setIsMesa(false));
+    }
+  }, [user?.email, user?.id]);
 
-  const bottomTabs = isDoctor ? DOCTOR_BOTTOM_TABS : BOTTOM_TABS;
+  const navItems = isMesa ? MESA_NAV : isDoctor ? DOCTOR_NAV_ITEMS : NAV_ITEMS;
+  const bottomTabs = isMesa ? MESA_NAV : isDoctor ? DOCTOR_BOTTOM_TABS : BOTTOM_TABS;
 
   const handleLogout = () => authLogout();
 
@@ -134,7 +148,7 @@ export default function Layout({ children, currentPageName }) {
           {/* Desktop nav — centro */}
           {isDoctor !== null && (
             <nav className="hidden md:flex flex-1 items-center gap-0.5 justify-center">
-              {(isDoctor ? DOCTOR_NAV_ITEMS : NAV_ITEMS).map(({ name, page, icon: Icon }) => {
+              {navItems.map(({ name, page, icon: Icon }) => {
                 const isActive = currentPageName === page;
                 return (
                   <Link

@@ -17,16 +17,22 @@ export async function resolveProfileRoute(email, userId) {
     { data: patients, error: pErr },
     { data: dispensaries, error: dErr },
     { data: doctors, error: docErr },
+    { data: desks, error: deskErr },
   ] = await Promise.all([
     patientQuery,
     supabase.from('dispensaries').select('id').eq('email', email).limit(1),
     doctorQuery,
+    userId ? supabase.from('support_desk').select('id').eq('id', userId).limit(1) : Promise.resolve({ data: [], error: null }),
   ])
 
   const isPatient = !pErr && (patients?.length ?? 0) > 0
   const isDispensary = !dErr && (dispensaries?.length ?? 0) > 0
   const isDoctor = !docErr && (doctors?.length ?? 0) > 0
+  const isDesk = !deskErr && (desks?.length ?? 0) > 0
 
+  if (isDesk && !isPatient && !isDispensary && !isDoctor) {
+    return createPageUrl("Buzon")
+  }
   if (isDoctor && !isPatient && !isDispensary) {
     return createPageUrl("DoctorDashboard")
   }
