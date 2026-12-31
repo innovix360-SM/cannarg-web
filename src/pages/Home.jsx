@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { resolveProfileRoute } from "@/lib/profileRouting";
 import { isServerPurged } from "@/lib/serverPurged";
+import { getTier } from "@/lib/membershipTiers";
 import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 import {
   User, ArrowRight, LogIn, ChevronRight,
@@ -57,6 +58,22 @@ function GESunLogo({ className }) {
 // ── Patient status screen (shown while not active) ───────────────────────────
 function PatientStatusScreen({ patient }) {
   const navigate = useNavigate();
+  const { data: nextAppointment } = useQuery({
+    queryKey: ["status-next-appointment", patient?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('appointments')
+        .select('*, doctors(full_name, specialty)')
+        .eq('patient_id', patient.id)
+        .gte('scheduled_at', new Date().toISOString())
+        .in('status', ['pending', 'confirmed'])
+        .order('scheduled_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!patient?.id,
+  });
   const STATUS_CONFIG = {
     pending_approval: {
       icon: "⏳",
@@ -66,7 +83,7 @@ function PatientStatusScreen({ patient }) {
       steps: [
         { label: "Registro completado", done: true },
         { label: "Contratos firmados", done: true },
-        { label: "Revisión por Gran Espíritu", done: false, current: true },
+        { label: "Turno con el médico", done: false, current: true },
         { label: "Vinculación al programa", done: false },
       ],
     },
@@ -135,10 +152,29 @@ function PatientStatusScreen({ patient }) {
       </div>
 
       {patient.status !== 'rejected' && (
-        <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
-          <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
-          <ArrowRight className="w-4 h-4 shrink-0" />
-        </button>
+        <div className="space-y-2">
+          {nextAppointment ? (
+            <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-4 space-y-1">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Tu turno</span>
+                <span className={`ml-auto text-[11px] font-medium px-2 py-0.5 rounded-full ${nextAppointment.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-200' : 'bg-amber-500/20 text-amber-200'}`}>
+                  {nextAppointment.status === 'confirmed' ? 'Confirmado' : 'Pendiente'}
+                </span>
+              </div>
+              <p className="text-sm text-white font-medium">Dr/a. {nextAppointment.doctors?.full_name ?? '—'}</p>
+              <p className="text-sm text-white/70">{new Date(nextAppointment.scheduled_at).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" })}</p>
+            </div>
+          ) : (
+            <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
+              <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          )}
+          <button onClick={() => navigate(createPageUrl("Doctors"))} className="w-full text-center text-sm text-emerald-300/70 hover:text-emerald-300 transition-colors py-1">
+            Ver perfil del médico
+          </button>
+        </div>
       )}
 
       <button onClick={() => navigate(createPageUrl("Profile"))} className="w-full text-center text-sm text-white/30 hover:text-white/60 transition-colors py-2">
@@ -169,12 +205,29 @@ function PatientDashboard({ patient }) {
     enabled: !!patient?.id,
   });
 
+  const { data: cabeceraDoctor } = useQuery({
+    queryKey: ["cabecera-doctor", patient?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('appointments')
+        .select('doctors(full_name, specialty, phone, email)')
+        .eq('patient_id', patient.id)
+        .eq('status', 'completed')
+        .order('scheduled_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data?.doctors ?? null;
+    },
+    enabled: !!patient?.id,
+  });
+
   const { data: dispensaries = [] } = useQuery({
     queryKey: ["dispensaries-top"],
     queryFn: () => entities.Dispensary.filter({ is_enabled: true }, "-created_at", 4),
   });
 
   const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
+  const currentTier = getTier(patient.membership_tier);
 
   return (
     <div className="space-y-6">
@@ -209,12 +262,60 @@ function PatientDashboard({ patient }) {
       <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl px-5 py-4">
         <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">Alta activa</p>
+          <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">Perfil activo y vinculado al programa</p>
           <p className="text-sm text-white/60 mt-0.5 truncate">
             {patient.programa
               ? `${PROGRAM_LABEL[patient.programa] ?? patient.programa} · Asociación Civil Gran Espíritu`
               : "Asociación Civil Gran Espíritu"}
           </p>
+        </div>
+      </div>
+
+      {/* Resumen del paciente */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5">
+          <p className="text-xs font-semibold text-white/40 uppercase tracking-widest mb-3">Datos personales</p>
+          <dl className="space-y-1.5 text-sm">
+            {[
+              ["Nombre", patient.full_name],
+              ["DNI", patient.dni_number],
+              ["Email", patient.email],
+              ["Teléfono", patient.phone],
+              ["Provincia", patient.provincia || patient.province],
+              ["Ciudad", patient.city],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3">
+                <dt className="text-white/40 shrink-0">{label}</dt>
+                <dd className="text-white/80 text-right truncate">{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="space-y-4">
+          <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5">
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-widest mb-2">Médico de cabecera</p>
+            {cabeceraDoctor ? (
+              <>
+                <p className="text-white font-medium">Dr/a. {cabeceraDoctor.full_name}</p>
+                {cabeceraDoctor.specialty && <p className="text-sm text-white/50 mt-0.5">{cabeceraDoctor.specialty}</p>}
+              </>
+            ) : (
+              <p className="text-sm text-white/40">Aún sin asignar</p>
+            )}
+          </div>
+
+          <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-white/40 uppercase tracking-widest">Tipo de afiliación</p>
+              <button onClick={() => navigate(createPageUrl("MyAdmission"))} className="text-xs text-emerald-300/70 hover:text-emerald-300">
+                {currentTier ? "Cambiar" : "Elegir"}
+              </button>
+            </div>
+            {currentTier
+              ? <p className="text-amber-300 font-bold text-lg">{currentTier.label}</p>
+              : <p className="text-sm text-white/40">Sin definir</p>}
+          </div>
         </div>
       </div>
 
@@ -446,7 +547,7 @@ function GELanding({ navigate }) {
               <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4 group-hover:bg-amber-500/20 transition-colors">
                 <User className="w-6 h-6 text-amber-400" />
               </div>
-              <h2 className="text-xl font-bold text-white mb-1.5">Soy Paciente</h2>
+              <h2 className="text-xl font-bold text-white mb-1.5">Pacientes</h2>
               <p className="text-sm text-white/40 leading-relaxed">Registrate y accedé al tratamiento con cannabis medicinal</p>
               <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-amber-400">
                 Ver opciones <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -580,15 +681,18 @@ function GELanding({ navigate }) {
               </div>
             </div>
 
-          </div>
+            {/* ARICCAME */}
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 flex gap-4">
+              <div className="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <Leaf className="w-5 h-5 text-teal-400" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-teal-400 mb-0.5">ARICCAME — Nación</p>
+                <p className="text-sm font-medium text-white/80 leading-snug">Licencias industrial, agrícola y de propagación de cannabis</p>
+                <p className="text-xs text-white/35 mt-1.5">Resols. 2025-25, 2025-42 y 2026-201</p>
+              </div>
+            </div>
 
-          {/* ARICCAME licenses */}
-          <div className="mt-8 flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] rounded-xl px-5 py-4">
-            <Award className="w-4 h-4 text-amber-400/50 shrink-0" />
-            <p className="text-xs text-white/30 leading-relaxed">
-              Producción, banco de semillas e investigación amparados por licencias de <span className="text-white/50">ARICCAME</span>:
-              industrial, agrícola y de propagación de cannabis (Resols. 2025-25, 2025-42 y 2026-201).
-            </p>
           </div>
         </div>
       </div>

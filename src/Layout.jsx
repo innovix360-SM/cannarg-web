@@ -78,8 +78,8 @@ export default function Layout({ children, currentPageName }) {
 
   const handleLogout = () => authLogout();
 
-  // Sin shell en Onboarding ni en Home cuando no hay sesión (landing GE ONG)
-  if (currentPageName === "Onboarding" || (currentPageName === "Home" && !user)) {
+  // Sin shell en Onboarding, Logout, ni en Home cuando no hay sesión (landing GE ONG)
+  if (currentPageName === "Onboarding" || currentPageName === "Logout" || (currentPageName === "Home" && !user)) {
     return (
       <>
         <style>{`

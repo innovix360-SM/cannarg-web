@@ -12,7 +12,13 @@ import {
   Loader2, Calendar, CalendarDays, Clock, CheckCircle2, FileText,
   Stethoscope, ChevronRight, PenLine, Upload, Users, KeyRound,
   ChevronDown, ChevronUp, Phone, Mail, ArrowRight, Leaf,
+  ArrowLeft, RefreshCw, FileDown, Plus, AlertTriangle,
 } from "lucide-react";
+import { generatePatientReport } from "@/lib/patientReport";
+import CredencialSection from "@/components/CredencialSection";
+
+const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
+const addMonths = (date, n) => { const d = new Date(date); d.setMonth(d.getMonth() + n); return d; };
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -82,6 +88,23 @@ function DoctorPendingScreen({ doctor }) {
 // ── Upcoming appointments tab ─────────────────────────────────────────────────
 function TurnosTab({ doctor }) {
   const [view, setView] = useState("upcoming");
+  const [completingId, setCompletingId] = useState(null);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const markCompleted = async (appt) => {
+    setCompletingId(appt.id);
+    try {
+      const { error } = await supabase.rpc('complete_appointment', { p_appointment_id: appt.id });
+      if (error) throw error;
+      toast({ title: "Turno completado", description: "El paciente quedó activo y vinculado al programa." });
+      queryClient.invalidateQueries({ queryKey: ["doctor-appointments"] });
+    } catch (e) {
+      toast({ title: "No se pudo completar el turno", description: e.message || "Intentá de nuevo.", variant: "destructive" });
+    } finally {
+      setCompletingId(null);
+    }
+  };
 
   const { data: appointments = [], isLoading } = useQuery({
     queryKey: ["doctor-appointments", doctor?.id, view],
@@ -185,6 +208,17 @@ function TurnosTab({ doctor }) {
                 </a>
               )}
             </div>
+          )}
+
+          {(appt.status === 'pending' || appt.status === 'confirmed') && (
+            <button
+              onClick={() => markCompleted(appt)}
+              disabled={completingId === appt.id}
+              className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl px-4 py-2.5 transition-colors disabled:opacity-60"
+            >
+              {completingId === appt.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              Marcar como completado
+            </button>
           )}
         </div>
       ))}
@@ -453,6 +487,233 @@ function FirmarTab({ doctor }) {
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
+// ── Mis Pacientes ─────────────────────────────────────────────────────────────
+function PacientesTab({ doctor }) {
+  const [selected, setSelected] = useState(null);
+  const { data: patients = [], isLoading } = useQuery({
+    queryKey: ["doctor-patients", doctor.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('patients').select('*').eq('doctor_id', doctor.id)
+        .order('full_name', { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!doctor.id,
+  });
+
+  if (selected) {
+    return <PacienteDetalle patient={selected} doctor={doctor} onBack={() => setSelected(null)} />;
+  }
+
+  return (
+    <div className="space-y-3">
+      {isLoading && <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-stone-400" /></div>}
+      {!isLoading && patients.length === 0 && (
+        <div className="text-center py-12 text-stone-400">
+          <Users className="w-10 h-10 mx-auto mb-2 text-stone-300" />
+          <p className="text-sm">Todavía no tenés pacientes asignados.</p>
+          <p className="text-xs mt-1">Un paciente aparece acá cuando completás su turno.</p>
+        </div>
+      )}
+      {patients.map((p) => (
+        <button key={p.id} onClick={() => setSelected(p)}
+          className="w-full flex items-center justify-between gap-3 bg-white rounded-2xl border border-stone-200 p-4 text-left hover:border-emerald-300 transition-colors">
+          <div className="min-w-0">
+            <p className="font-semibold text-stone-900 truncate">{p.full_name || "Paciente"}</p>
+            <p className="text-xs text-stone-400 font-mono">
+              {p.affiliate_number ?? ""}{p.programa ? ` · ${PROGRAM_LABEL[p.programa] ?? p.programa}` : ""}
+            </p>
+          </div>
+          <ChevronRight className="w-5 h-5 text-stone-300 shrink-0" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Section({ title, icon: Icon, children, action }) {
+  return (
+    <div className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {Icon && <Icon className="w-4 h-4 text-emerald-600" />}
+          <p className="font-semibold text-stone-900 text-sm">{title}</p>
+        </div>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function PacienteDetalle({ patient, doctor, onBack }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [evoText, setEvoText] = useState("");
+  const [savingEvo, setSavingEvo] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const [gen, setGen] = useState(false);
+
+  const { data: prescription } = useQuery({
+    queryKey: ["patient-prescription", patient.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('contracts')
+        .select('prescription_data, final_document_text, countersigned_at')
+        .eq('patient_id', patient.id).eq('type', 'consentimiento_bilateral')
+        .order('countersigned_at', { ascending: false }).limit(1).maybeSingle();
+      return data;
+    },
+  });
+
+  const { data: completedAppts = [] } = useQuery({
+    queryKey: ["patient-completed-appts", patient.id, doctor.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('appointments')
+        .select('id, scheduled_at')
+        .eq('patient_id', patient.id).eq('doctor_id', doctor.id).eq('status', 'completed')
+        .order('scheduled_at', { ascending: true });
+      return data ?? [];
+    },
+  });
+
+  const { data: entries = [] } = useQuery({
+    queryKey: ["clinical-entries", patient.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('clinical_entries')
+        .select('*').eq('patient_id', patient.id).order('created_at', { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const evoluciones = entries.filter((e) => e.kind === 'evolucion');
+  const renovaciones = entries.filter((e) => e.kind === 'renovacion');
+
+  const inicio = completedAppts[0]?.scheduled_at ? new Date(completedAppts[0].scheduled_at) : null;
+  const ultimoControl = completedAppts.length ? new Date(completedAppts[completedAppts.length - 1].scheduled_at) : null;
+  const ultimaRenov = renovaciones[0]?.created_at ? new Date(renovaciones[0].created_at) : null;
+  const baseRenov = ultimaRenov ?? inicio;
+  const proximaRenovacion = baseRenov ? addMonths(baseRenov, 3) : null;
+  const proximoControl = ultimoControl ? addMonths(ultimoControl, 12) : null;
+  const fmt = (d) => (d ? d.toLocaleDateString("es-AR", { dateStyle: "long" }) : "—");
+  const controlSoon = proximoControl && proximoControl > new Date() && (proximoControl - new Date()) <= 30 * 86400000;
+
+  const addEvo = async () => {
+    if (!evoText.trim()) return;
+    setSavingEvo(true);
+    try {
+      const { error } = await supabase.from('clinical_entries').insert({
+        patient_id: patient.id, doctor_id: doctor.id,
+        appointment_id: completedAppts[completedAppts.length - 1]?.id ?? null,
+        kind: 'evolucion', note: evoText.trim(),
+      });
+      if (error) throw error;
+      setEvoText("");
+      qc.invalidateQueries({ queryKey: ["clinical-entries", patient.id] });
+      toast({ title: "Evolución guardada" });
+    } catch (e) { toast({ title: "No se pudo guardar", description: e.message, variant: "destructive" }); }
+    finally { setSavingEvo(false); }
+  };
+
+  const renew = async () => {
+    setRenewing(true);
+    try {
+      const { error } = await supabase.from('clinical_entries').insert({
+        patient_id: patient.id, doctor_id: doctor.id, kind: 'renovacion', note: '',
+      });
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["clinical-entries", patient.id] });
+      toast({ title: "Tratamiento renovado", description: "Se registró la renovación (seguimiento)." });
+    } catch (e) { toast({ title: "No se pudo renovar", description: e.message, variant: "destructive" }); }
+    finally { setRenewing(false); }
+  };
+
+  const makeReport = async () => {
+    setGen(true);
+    try {
+      await generatePatientReport({ patient, doctor, prescription, evoluciones, renovaciones, proximoControl, proximaRenovacion });
+    } catch (e) { toast({ title: "No se pudo generar el informe", description: e.message, variant: "destructive" }); }
+    finally { setGen(false); }
+  };
+
+  const pd = prescription?.prescription_data || {};
+  const hasHistoria = pd.historia_clinica || pd.patologia || patient.medical_condition;
+
+  return (
+    <div className="space-y-4">
+      <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-stone-500 hover:text-stone-800">
+        <ArrowLeft className="w-4 h-4" /> Volver a mis pacientes
+      </button>
+
+      <Section title="Datos del paciente" icon={Users} action={
+        <button onClick={makeReport} disabled={gen}
+          className="flex items-center gap-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-1.5 disabled:opacity-60">
+          {gen ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />} Informe PDF
+        </button>
+      }>
+        <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+          {[["Nombre", patient.full_name], ["DNI", patient.dni_number], ["N° afiliado", patient.affiliate_number],
+            ["Programa", PROGRAM_LABEL[patient.programa] ?? patient.programa], ["Teléfono", patient.phone], ["Email", patient.email]].map(([l, v]) => (
+            <div key={l} className="flex justify-between gap-3 border-b border-stone-50 py-1">
+              <span className="text-stone-400">{l}</span><span className="text-stone-700 text-right truncate">{v || "—"}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Historia clínica" icon={FileText}>
+        {hasHistoria ? (
+          <div className="space-y-2 text-sm text-stone-700">
+            {patient.medical_condition && <p><span className="text-stone-400">Condición: </span>{patient.medical_condition}</p>}
+            {pd.historia_clinica && <p><span className="text-stone-400">Historia: </span>{pd.historia_clinica}</p>}
+            {pd.patologia && <p><span className="text-stone-400">Patología: </span>{pd.patologia}</p>}
+            {pd.descripcion_tratamiento && <p><span className="text-stone-400">Tratamiento: </span>{pd.descripcion_tratamiento}</p>}
+            {(pd.dosis || pd.concentracion_thc) && <p><span className="text-stone-400">Dosis/THC: </span>{[pd.dosis, pd.concentracion_thc].filter(Boolean).join(" · ")}</p>}
+          </div>
+        ) : <p className="text-sm text-stone-400">Sin receta cargada todavía (se completa al contrafirmar el consentimiento).</p>}
+      </Section>
+
+      <Section title="Seguimiento" icon={RefreshCw}>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="rounded-xl border border-stone-200 p-3">
+            <p className="text-xs text-stone-400">Próxima renovación (cada 3 meses)</p>
+            <p className="text-sm font-medium text-stone-800 mt-0.5">{fmt(proximaRenovacion)}</p>
+            <button onClick={renew} disabled={renewing}
+              className="mt-2 flex items-center gap-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 rounded-lg px-3 py-1.5 disabled:opacity-60">
+              {renewing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Renovar tratamiento
+            </button>
+          </div>
+          <div className={`rounded-xl border p-3 ${controlSoon ? "border-amber-300 bg-amber-50" : "border-stone-200"}`}>
+            <p className="text-xs text-stone-400">Próximo control (anual)</p>
+            <p className="text-sm font-medium text-stone-800 mt-0.5">{fmt(proximoControl)}</p>
+            {controlSoon && <p className="mt-1 flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="w-3.5 h-3.5" /> Control próximo</p>}
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Evolución" icon={PenLine}>
+        <div className="space-y-2">
+          <Textarea value={evoText} onChange={(e) => setEvoText(e.target.value)} rows={2}
+            placeholder="Evolución post-turno…" className="rounded-xl text-sm resize-none" />
+          <button onClick={addEvo} disabled={savingEvo || !evoText.trim()}
+            className="flex items-center gap-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-1.5 disabled:opacity-50">
+            {savingEvo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Cargar evolución
+          </button>
+        </div>
+        <div className="space-y-2 pt-1">
+          {evoluciones.length === 0 && <p className="text-xs text-stone-400">Sin evoluciones registradas.</p>}
+          {evoluciones.map((e) => (
+            <div key={e.id} className="rounded-xl bg-stone-50 border border-stone-100 p-3">
+              <p className="text-[11px] text-stone-400">{new Date(e.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</p>
+              <p className="text-sm text-stone-700 mt-0.5 whitespace-pre-wrap">{e.note}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
 export default function DoctorDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -495,9 +756,10 @@ export default function DoctorDashboard() {
   }
 
   const TABS = [
-    { key: "turnos",  label: "Mis turnos",     icon: Calendar },
-    { key: "firmar",  label: "Firmar docs",     icon: PenLine },
-    { key: "agenda",  label: "Mi agenda",       icon: CalendarDays },
+    { key: "turnos",    label: "Mis turnos",    icon: Calendar },
+    { key: "pacientes", label: "Mis pacientes", icon: Users },
+    { key: "firmar",    label: "Firmar docs",   icon: PenLine },
+    { key: "agenda",    label: "Mi agenda",     icon: CalendarDays },
   ];
 
   return (
@@ -526,6 +788,8 @@ export default function DoctorDashboard() {
         )}
       </div>
 
+      <CredencialSection kind="medico" person={doctor} />
+
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => {
@@ -544,6 +808,7 @@ export default function DoctorDashboard() {
 
       {/* Tab content */}
       {activeTab === "turnos" && <TurnosTab doctor={doctor} />}
+      {activeTab === "pacientes" && <PacientesTab doctor={doctor} />}
       {activeTab === "firmar" && <FirmarTab doctor={doctor} />}
       {activeTab === "agenda" && (
         <div className="space-y-4">

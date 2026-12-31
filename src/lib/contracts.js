@@ -8,7 +8,7 @@ const SIGNER_URL = "https://cannarg-sign.workers.dev/sign";
 export const CONTRACT_TYPE_LABELS = {
   doctor_ong:                  "Vinculación médico-ONG",
   patient_ong:                 "Adhesión paciente-ONG",
-  formulario_incorporacion:    "Formulario de Incorporación",
+  formulario_incorporacion:    "Formulario de Afiliación",
   cesion_derechos:             "Cesión de Derechos de Cultivo",
   consentimiento_bilateral:    "Consentimiento Informado Bilateral",
   declaracion_jurada_domicilio:"Declaración Jurada de Domicilio de Cultivo",
@@ -123,7 +123,7 @@ export function buildFormularioText({ patient, ong }) {
   const nroCredencial = patient.mendocann_number || patient.reprocann_number || "—";
 
   return [
-    "FORMULARIO DE INCORPORACIÓN A LA ONG",
+    "FORMULARIO DE AFILIACIÓN A LA ONG",
     `ONG: ${ong?.name || "—"}`,
     "",
     `Fecha: ${today}`,
