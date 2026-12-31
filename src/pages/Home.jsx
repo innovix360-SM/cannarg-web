@@ -57,6 +57,22 @@ function GESunLogo({ className }) {
 // ── Patient status screen (shown while not active) ───────────────────────────
 function PatientStatusScreen({ patient }) {
   const navigate = useNavigate();
+  const { data: nextAppointment } = useQuery({
+    queryKey: ["status-next-appointment", patient?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('appointments')
+        .select('*, doctors(full_name, specialty)')
+        .eq('patient_id', patient.id)
+        .gte('scheduled_at', new Date().toISOString())
+        .in('status', ['pending', 'confirmed'])
+        .order('scheduled_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!patient?.id,
+  });
   const STATUS_CONFIG = {
     pending_approval: {
       icon: "⏳",
@@ -136,10 +152,24 @@ function PatientStatusScreen({ patient }) {
 
       {patient.status !== 'rejected' && (
         <div className="space-y-2">
-          <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
-            <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
-          </button>
+          {nextAppointment ? (
+            <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-4 space-y-1">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Tu turno</span>
+                <span className={`ml-auto text-[11px] font-medium px-2 py-0.5 rounded-full ${nextAppointment.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-200' : 'bg-amber-500/20 text-amber-200'}`}>
+                  {nextAppointment.status === 'confirmed' ? 'Confirmado' : 'Pendiente'}
+                </span>
+              </div>
+              <p className="text-sm text-white font-medium">Dr/a. {nextAppointment.doctors?.full_name ?? '—'}</p>
+              <p className="text-sm text-white/70">{new Date(nextAppointment.scheduled_at).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" })}</p>
+            </div>
+          ) : (
+            <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
+              <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          )}
           <button onClick={() => navigate(createPageUrl("Doctors"))} className="w-full text-center text-sm text-emerald-300/70 hover:text-emerald-300 transition-colors py-1">
             Ver perfil del médico
           </button>
