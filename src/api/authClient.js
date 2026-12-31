@@ -53,7 +53,7 @@ export const auth = {
 
   async logout(returnTo) {
     await supabase.auth.signOut()
-    window.location.href = returnTo ?? '/login'
+    window.location.href = returnTo ?? '/Logout'
   },
 
   async register(email, password, fullName) {
@@ -108,6 +108,7 @@ export const auth = {
   },
 
   redirectToLogin(returnTo) {
-    window.location.href = `/login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`
+    // No hay ruta /login: el login vive en el landing (Home). returnTo se preserva.
+    window.location.href = `/${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`
   },
 }

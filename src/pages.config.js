@@ -20,6 +20,7 @@ import DoctorDashboard from './pages/DoctorDashboard';
 import DoctorProfile from './pages/DoctorProfile';
 import Doctors from './pages/Doctors';
 import Home from './pages/Home';
+import Logout from './pages/Logout';
 import MyAdmission from './pages/MyAdmission';
 import MyCertificates from './pages/MyCertificates';
 import MyOrders from './pages/MyOrders';
@@ -51,6 +52,7 @@ export const PAGES = {
     "DoctorProfile": DoctorProfile,
     "Doctors": Doctors,
     "Home": Home,
+    "Logout": Logout,
     "MyAdmission": MyAdmission,
     "MyCertificates": MyCertificates,
     "MyOrders": MyOrders,

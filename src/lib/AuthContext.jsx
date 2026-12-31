@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }) => {
   }, [])
 
   const logout = () => {
-    auth.logout('/login')
+    auth.logout('/Logout')
   }
 
   const navigateToLogin = () => {
