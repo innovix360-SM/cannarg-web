@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { resolveProfileRoute } from "@/lib/profileRouting";
 import { isServerPurged } from "@/lib/serverPurged";
+import { getTier } from "@/lib/membershipTiers";
 import CustodiaOfflineScreen from "@/components/CustodiaOfflineScreen";
 import {
   User, ArrowRight, LogIn, ChevronRight,
@@ -204,12 +205,29 @@ function PatientDashboard({ patient }) {
     enabled: !!patient?.id,
   });
 
+  const { data: cabeceraDoctor } = useQuery({
+    queryKey: ["cabecera-doctor", patient?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('appointments')
+        .select('doctors(full_name, specialty, phone, email)')
+        .eq('patient_id', patient.id)
+        .eq('status', 'completed')
+        .order('scheduled_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data?.doctors ?? null;
+    },
+    enabled: !!patient?.id,
+  });
+
   const { data: dispensaries = [] } = useQuery({
     queryKey: ["dispensaries-top"],
     queryFn: () => entities.Dispensary.filter({ is_enabled: true }, "-created_at", 4),
   });
 
   const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
+  const currentTier = getTier(patient.membership_tier);
 
   return (
     <div className="space-y-6">
@@ -244,12 +262,60 @@ function PatientDashboard({ patient }) {
       <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl px-5 py-4">
         <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">Alta activa</p>
+          <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">Perfil activo y vinculado al programa</p>
           <p className="text-sm text-white/60 mt-0.5 truncate">
             {patient.programa
               ? `${PROGRAM_LABEL[patient.programa] ?? patient.programa} · Asociación Civil Gran Espíritu`
               : "Asociación Civil Gran Espíritu"}
           </p>
+        </div>
+      </div>
+
+      {/* Resumen del paciente */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5">
+          <p className="text-xs font-semibold text-white/40 uppercase tracking-widest mb-3">Datos personales</p>
+          <dl className="space-y-1.5 text-sm">
+            {[
+              ["Nombre", patient.full_name],
+              ["DNI", patient.dni_number],
+              ["Email", patient.email],
+              ["Teléfono", patient.phone],
+              ["Provincia", patient.provincia || patient.province],
+              ["Ciudad", patient.city],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3">
+                <dt className="text-white/40 shrink-0">{label}</dt>
+                <dd className="text-white/80 text-right truncate">{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="space-y-4">
+          <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5">
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-widest mb-2">Médico de cabecera</p>
+            {cabeceraDoctor ? (
+              <>
+                <p className="text-white font-medium">Dr/a. {cabeceraDoctor.full_name}</p>
+                {cabeceraDoctor.specialty && <p className="text-sm text-white/50 mt-0.5">{cabeceraDoctor.specialty}</p>}
+              </>
+            ) : (
+              <p className="text-sm text-white/40">Aún sin asignar</p>
+            )}
+          </div>
+
+          <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-white/40 uppercase tracking-widest">Tipo de afiliación</p>
+              <button onClick={() => navigate(createPageUrl("MyAdmission"))} className="text-xs text-emerald-300/70 hover:text-emerald-300">
+                {currentTier ? "Cambiar" : "Elegir"}
+              </button>
+            </div>
+            {currentTier
+              ? <p className="text-amber-300 font-bold text-lg">{currentTier.label}</p>
+              : <p className="text-sm text-white/40">Sin definir</p>}
+          </div>
         </div>
       </div>
 
