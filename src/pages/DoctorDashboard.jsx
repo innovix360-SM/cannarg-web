@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { generatePatientReport } from "@/lib/patientReport";
 import CredencialSection from "@/components/CredencialSection";
+import AgendaEditor from "@/components/doctor/AgendaEditor";
 
 const PROGRAM_LABEL = { reprocann: 'REPROCANN', mendocann: 'REPRO-MENDOZA', libre: 'Sin programa' };
 const addMonths = (date, n) => { const d = new Date(date); d.setMonth(d.getMonth() + n); return d; };
@@ -812,22 +813,8 @@ export default function DoctorDashboard() {
       {activeTab === "firmar" && <FirmarTab doctor={doctor} />}
       {activeTab === "agenda" && (
         <div className="space-y-4">
-          <p className="text-sm text-stone-500">Configurá tus días y horarios de atención desde tu perfil.</p>
-          <button
-            onClick={() => navigate(createPageUrl("DoctorProfile"))}
-            className="flex items-center justify-between gap-3 w-full bg-white border border-stone-200 hover:border-emerald-300 rounded-2xl p-5 text-left transition-all group"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                <CalendarDays className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="font-semibold text-stone-900">Editar disponibilidad</p>
-                <p className="text-sm text-stone-400">Días, horarios y duración de turnos</p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-stone-300 group-hover:text-emerald-500 transition-colors shrink-0" />
-          </button>
+          <p className="text-sm text-stone-500">Configurá tus días y horarios de atención. Los pacientes verán estos turnos al reservar.</p>
+          <AgendaEditor doctorAuthId={doctor.id} />
         </div>
       )}
     </div>
