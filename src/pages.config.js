@@ -19,6 +19,7 @@ import DispensaryOrders from './pages/DispensaryOrders';
 import DoctorDashboard from './pages/DoctorDashboard';
 import DoctorProfile from './pages/DoctorProfile';
 import Doctors from './pages/Doctors';
+import Buzon from './pages/Buzon';
 import Home from './pages/Home';
 import Logout from './pages/Logout';
 import MyAdmission from './pages/MyAdmission';
@@ -51,6 +52,7 @@ export const PAGES = {
     "DoctorDashboard": DoctorDashboard,
     "DoctorProfile": DoctorProfile,
     "Doctors": Doctors,
+    "Buzon": Buzon,
     "Home": Home,
     "Logout": Logout,
     "MyAdmission": MyAdmission,
