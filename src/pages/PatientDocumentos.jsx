@@ -45,9 +45,9 @@ function OngPicker({ value, onChange }) {
 const DOC_META = {
   formulario_incorporacion: {
     icon: FileText,
-    label: "Formulario de Incorporación",
+    label: "Formulario de Afiliación",
     color: "blue",
-    description: "Declaración formal de incorporación a la ONG con tus datos personales y de cultivo.",
+    description: "Declaración formal de afiliación a la ONG con tus datos personales y de cultivo.",
     getText: buildFormularioText,
   },
   cesion_derechos: {

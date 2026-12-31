@@ -285,7 +285,7 @@ export default function Profile() {
             </Link>
           </div>
           {[
-            { type: "formulario_incorporacion", label: "Formulario de Incorporación" },
+            { type: "formulario_incorporacion", label: "Formulario de Afiliación" },
             { type: "cesion_derechos",          label: "Cesión de Derechos de Cultivo" },
             { type: "consentimiento_bilateral", label: "Consentimiento Bilateral" },
           ].map(({ type, label }) => {

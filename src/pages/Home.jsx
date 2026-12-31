@@ -66,7 +66,7 @@ function PatientStatusScreen({ patient }) {
       steps: [
         { label: "Registro completado", done: true },
         { label: "Contratos firmados", done: true },
-        { label: "Revisión por Gran Espíritu", done: false, current: true },
+        { label: "Turno con el médico", done: false, current: true },
         { label: "Vinculación al programa", done: false },
       ],
     },
@@ -135,10 +135,15 @@ function PatientStatusScreen({ patient }) {
       </div>
 
       {patient.status !== 'rejected' && (
-        <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
-          <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
-          <ArrowRight className="w-4 h-4 shrink-0" />
-        </button>
+        <div className="space-y-2">
+          <button onClick={() => navigate(createPageUrl("BookDoctor"))} className="w-full flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 text-white/70 hover:text-white transition-all">
+            <span className="text-sm">¿Todavía no reservaste tu turno médico?</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+          <button onClick={() => navigate(createPageUrl("Doctors"))} className="w-full text-center text-sm text-emerald-300/70 hover:text-emerald-300 transition-colors py-1">
+            Ver perfil del médico
+          </button>
+        </div>
       )}
 
       <button onClick={() => navigate(createPageUrl("Profile"))} className="w-full text-center text-sm text-white/30 hover:text-white/60 transition-colors py-2">
@@ -446,7 +451,7 @@ function GELanding({ navigate }) {
               <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4 group-hover:bg-amber-500/20 transition-colors">
                 <User className="w-6 h-6 text-amber-400" />
               </div>
-              <h2 className="text-xl font-bold text-white mb-1.5">Soy Paciente</h2>
+              <h2 className="text-xl font-bold text-white mb-1.5">Pacientes</h2>
               <p className="text-sm text-white/40 leading-relaxed">Registrate y accedé al tratamiento con cannabis medicinal</p>
               <div className="mt-5 flex items-center gap-1.5 text-sm font-semibold text-amber-400">
                 Ver opciones <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -580,15 +585,18 @@ function GELanding({ navigate }) {
               </div>
             </div>
 
-          </div>
+            {/* ARICCAME */}
+            <div className="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 flex gap-4">
+              <div className="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                <Leaf className="w-5 h-5 text-teal-400" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-teal-400 mb-0.5">ARICCAME — Nación</p>
+                <p className="text-sm font-medium text-white/80 leading-snug">Licencias industrial, agrícola y de propagación de cannabis</p>
+                <p className="text-xs text-white/35 mt-1.5">Resols. 2025-25, 2025-42 y 2026-201</p>
+              </div>
+            </div>
 
-          {/* ARICCAME licenses */}
-          <div className="mt-8 flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] rounded-xl px-5 py-4">
-            <Award className="w-4 h-4 text-amber-400/50 shrink-0" />
-            <p className="text-xs text-white/30 leading-relaxed">
-              Producción, banco de semillas e investigación amparados por licencias de <span className="text-white/50">ARICCAME</span>:
-              industrial, agrícola y de propagación de cannabis (Resols. 2025-25, 2025-42 y 2026-201).
-            </p>
           </div>
         </div>
       </div>

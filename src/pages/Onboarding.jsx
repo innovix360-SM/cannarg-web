@@ -679,7 +679,7 @@ export default function Onboarding() {
     const docs = [
       {
         key: "formulario",
-        label: "Formulario de Incorporación",
+        label: "Formulario de Afiliación",
         text: buildFormularioText({ patient: patientForm, ong: GE_ONG }),
       },
       {
